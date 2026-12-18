@@ -164,7 +164,7 @@ export function Book({ found, record, start, close, album = false }) {
         </small>
       </h2>
       <div className="letters">
-        {'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split('').map((s) => (
+        {'ㄱㄴㄷㄹㅁㅂㅅㅆㅇㅈㅊㅋㅌㅍㅎ'.split('').map((s) => (
           <button key={s} aria-pressed={q === s} onClick={() => Q(q === s ? '' : s)}>
             {s}
           </button>
@@ -202,7 +202,7 @@ export function Book({ found, record, start, close, album = false }) {
         <article>
           {r ? (
             <>
-              {cur < 15 && <Avatar i={0} s={r[4].split(' ')[+r[5]]} />}
+              {r[4] && <Avatar i={0} s={r[4].split(' ')[+r[5]]} />}
               <h2>{r[0]}</h2>
               <button
                 aria-pressed={!!marks[cur]}

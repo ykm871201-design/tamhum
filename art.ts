@@ -1,4 +1,4 @@
-import { rows, npc } from './data'
+import { missions, npc } from './data'
 let c: CanvasRenderingContext2D,
   t = 0
 const ink = '#32253a',
@@ -200,6 +200,231 @@ function item(s: string) {
       box(-2, -20, 4, 18, gold)
       r(0, -8, 8, 5, gold)
       break
+    case 'scarecrow':
+      box(-2, -40, 4, 41, wood)
+      box(-21, -27, 42, 3, sand)
+      box(-9, -26, 18, 17, '#c55345')
+      for (const d of [-1, 1]) {
+        box(d * 14 - 5, -27, 10, 7, '#ee7548')
+        r(d * 12, -27, 2, 7, gold)
+      }
+      for (let x = -8; x <= 8; x += 4) r(x, -9, 2, 5, sand)
+      oval(0, -34, 11, 10, ink)
+      oval(0, -34, 10, 9, sand)
+      for (let x of [-5, 3]) r(x, -35, 2, 3, ink)
+      r(-3, -30, 6, 1, wood)
+      box(-7, -47, 14, 8, gold)
+      box(-14, -41, 28, 3, '#de8638')
+      r(-8, -27, 16, 3, '#6c4b9c')
+      break
+    case 'basket':
+      oval(0, -16, 17, 17, ink)
+      oval(0, -16, 15, 15, sand)
+      oval(0, -16, 12, 13, ink)
+      oval(0, -16, 11, 11, '#733c36')
+      for (let x of [-9, 0, 9]) {
+        oval(x, -17, 6, 6, '#e54d39')
+        r(x - 2, -21, 3, 2, cream)
+        r(x, -24, 5, 3, '#79b953')
+      }
+      box(-16, -16, 32, 15, '#b45e37')
+      for (let j = 0; j < 3; j++)
+        for (let k = -14; k < 13; k += 6) r(k, -13 + j * 4, 5, 3, j % 2 ? gold : sand)
+      box(-19, -17, 38, 4, gold)
+      break
+    case 'cart':
+      box(-22, -21, 33, 15, wood)
+      box(10, -15, 14, 3, sand)
+      for (let y = -20; y < -6; y += 5) r(-21, y, 31, 3, sand)
+      for (let x of [-14, 5]) {
+        oval(x, -4, 7, 7, ink)
+        oval(x, -4, 5, 5, '#855449')
+        r(x - 2, -6, 4, 4, cream)
+      }
+      break
+    case 'mill':
+      box(-11, -28, 22, 29, cream)
+      box(-4, -10, 8, 10, wood)
+      for (let j = 0; j < 13; j++) r(-j, -41 + j, 2 * j, 2, '#c13d3f')
+      for (let d of [-1, 1])
+        for (let e of [-1, 1]) {
+          line(0, -28, 18 * d, -28 + 18 * e, 4, ink)
+          line(7 * d, -28 + 7 * e, 17 * d, -28 + 17 * e, 7, wood)
+          line(7 * d, -28 + 7 * e, 17 * d, -28 + 17 * e, 5, gold)
+        }
+      box(-3, -31, 6, 6, '#f1643d')
+      break
+    case 'vane':
+      box(-2, -35, 4, 35, '#7599ab')
+      box(-8, -3, 16, 4, wood)
+      box(-21, -32, 39, 4, gold)
+      for (let j = 0; j < 10; j++) {
+        r(12 + j, -40 + j, 2, 20 - 2 * j, '#ffae20')
+        r(-22 + j, -38 + j * 0.5, 2, 16 - j, '#e7433b')
+      }
+      oval(0, -36, 4, 4, gold)
+      box(-12, -20, 24, 2, '#426f93')
+      break
+    case 'kite':
+      for (let j = -16; j <= 16; j++) {
+        const w = Math.round((16 - Math.abs(j)) * 0.84)
+        r(-w - 1, -30 + j, 2 * w + 3, 2, ink)
+        r(-w, -30 + j, w, 1, j > 0 ? '#ffce3a' : '#e83c48')
+        r(1, -30 + j, w, 1, j > 0 ? '#f24e43' : '#49d4e1')
+      }
+      for (let j = 0; j < 17; j++) {
+        let u = 5 * Math.sin(j * 0.4)
+        r(u, j - 14, 2, 2, ink)
+        if (j % 6 === 2) box(u - 3, j - 14, 7, 2, '#ff7047')
+      }
+      break
+    case 'pine':
+      pine(0, 0, 43)
+      break
+    case 'snowman':
+      for (let d of [-1, 1]) line(0, -12, 18 * d, -24, 2, wood)
+      for (let [y, w] of [
+        [-11, 13],
+        [-29, 10],
+      ]) {
+        oval(0, y, w + 1, w + 1, ink)
+        oval(0, y, w, w, '#9bdcf4')
+        oval(-1, y - 1, w - 2, w - 2, '#fff')
+      }
+      for (let x of [-5, 3]) r(x, -31, 2, 3, ink)
+      r(0, -27, 8, 2, '#ff8534')
+      box(-10, -22, 20, 4, '#ed373b')
+      r(4, -21, 4, 11, '#ed373b')
+      box(-7, -46, 14, 8, '#3f5787')
+      box(-11, -40, 22, 3, ink)
+      r(-1, -13, 3, 3, ink)
+      r(-1, -7, 3, 3, ink)
+      break
+    case 'sled':
+      for (let y of [-8, -1]) {
+        box(-21, y, 38, 2, '#638099')
+        line(16, y + 1, 22, y - 6, 3, ink)
+      }
+      for (let x of [-15, 9]) box(x, -14, 4, 12, wood)
+      box(-20, -18, 38, 6, '#df3d3b')
+      r(-19, -18, 36, 2, '#ff9861')
+      line(17, -16, 24, -28, 2, wood)
+      break
+    case 'mittens':
+      for (const x of [-10, 10]) {
+        oval(x, -21, 8, 12, ink)
+        oval(x, -21, 7, 11, '#f54953')
+        box(x - 7, -20, 14, 13, '#e83345')
+        oval(x * 0.33, -16, 4, 6, ink)
+        oval(x * 0.33, -16, 3, 5, '#f54953')
+        r(x - 4, -21, 9, 2, cream)
+        r(x, -25, 2, 9, cream)
+        box(x - 7, -8, 14, 6, cream)
+      }
+      break
+    case 'crescent':
+    case 'sun':
+    case 'fullmoon':
+    case 'dipper':
+      box(-22, -40, 44, 40, '#252450')
+      r(-20, -38, 40, 1, '#957dcc')
+      if (s === 'dipper') {
+        const dots = [
+          [-17, -29],
+          [-10, -31],
+          [-4, -27],
+          [0, -21],
+          [3, -10],
+          [16, -12],
+          [15, -23],
+          [0, -21],
+        ]
+        dots.forEach(([x, y], i) => {
+          if (i) line(...(dots[i - 1] as [number, number]), x, y, 1, '#85bdf8')
+        })
+        for (let [x, y] of dots) {
+          r(x - 2, y, 5, 1, gold)
+          r(x, y - 2, 1, 5, gold)
+          r(x - 1, y - 1, 3, 3, cream)
+        }
+      } else {
+        if (s === 'sun')
+          for (let k = 0; k < 8; k++)
+            line(
+              12 * Math.cos((k * Math.PI) / 4),
+              -20 + 12 * Math.sin((k * Math.PI) / 4),
+              16 * Math.cos((k * Math.PI) / 4),
+              -20 + 16 * Math.sin((k * Math.PI) / 4),
+              2,
+              gold,
+            )
+        oval(
+          0,
+          -20,
+          s === 'sun' ? 10 : 14,
+          s === 'sun' ? 10 : 14,
+          s === 'sun' ? '#ff9a28' : '#fff7b0',
+        )
+        if (s === 'crescent') oval(-5, -22, 14, 14, '#252450')
+        if (s === 'fullmoon') {
+          oval(4, -15, 4, 4, '#e5c581')
+          oval(-6, -23, 3, 3, '#e5c581')
+        }
+      }
+      break
+    case 'scope':
+      for (let x of [-13, 0, 13]) line(0, -23, x, 0, 3, ink)
+      line(-19, -17, 18, -38, 7, ink)
+      line(-12, -21, 16, -37, 10, '#6b388b')
+      line(-10, -24, 16, -39, 3, '#b08bef')
+      for (let x of [-12, 13, 18]) line(x - 3, -32 - x * 0.55, x + 3, -22 - x * 0.55, 4, gold)
+      oval(20, -38, 4, 7, ink)
+      oval(20, -38, 3, 6, '#78edfe')
+      break
+    case 'book':
+      box(-15, -33, 29, 32, '#b4413c')
+      box(-15, -6, 29, 6, cream)
+      box(-15, -33, 4, 33, wood)
+      box(-6, -27, 15, 12, gold)
+      r(-4, -25, 11, 8, '#326693')
+      break
+    case 'scroll':
+      box(-11, -36, 22, 32, '#ffdf99')
+      for (let y of [-37, -7]) {
+        box(-16, y, 32, 7, sand)
+        r(-16, y + 1, 32, 2, cream)
+        box(-19, y + 1, 4, 5, wood)
+        box(15, y + 1, 4, 5, wood)
+      }
+      for (let j = 0; j < 4; j++) r(-7, -26 + j * 4, 14 - (j % 2) * 5, 2, '#985138')
+      break
+    case 'quill':
+      for (let j = 0; j < 27; j++) {
+        let w = Math.floor(9 * Math.sin((Math.PI * j) / 27))
+        r(17 - j - w, -44 + j, 2 * w + 1, 2, ink)
+        r(17 - j - w + 1, -44 + j, w, 1, '#79e0d9')
+        r(18 - j, -44 + j, w - 1, 1, cream)
+      }
+      line(-14, -8, 13, -38, 2, ink)
+      box(-20, -12, 17, 12, '#363674')
+      box(-18, -15, 13, 4, gold)
+      r(-18, -8, 4, 5, '#8eabea')
+      break
+    case 'crown':
+      for (let j = -18; j <= 18; j++) {
+        let h = Math.max(33 - Math.abs(j), 30 - (18 - Math.abs(j)))
+        r(j, -h, 1, h, ink)
+        if (Math.abs(j) < 18) r(j, 2 - h, 1, h - 4, gold)
+      }
+      for (let x of [-18, 0, 18]) {
+        oval(x, x === 0 ? -33 : -30, 4, 4, ink)
+        oval(x, x === 0 ? -33 : -30, 3, 3, cream)
+      }
+      box(-18, -7, 36, 6, '#ff9326')
+      box(-4, -20, 8, 9, '#e92f4f')
+      r(-3, -19, 3, 3, cream)
+      for (let x of [-13, 10]) box(x, -16, 4, 5, '#37b9ea')
+      break
     case 'ice':
       for (let k = -1; k <= 1; k++)
         for (let j = 0; j < 10; j++)
@@ -262,124 +487,260 @@ function palm(x, y) {
       r(x + 6 + k * j * 0.65, v - 2, 4, 5, '#67ba40')
     }
 }
+function secondChapter(a: number, rand: () => number) {
+  const palette = [
+    ['#f36f60', '#fff3a1', '#eab753', '#ffe187'],
+    ['#52b9ef', '#dffffb', '#a3d557', '#d6e976'],
+    ['#7399db', '#ffe4fa', '#cee9fa', '#fff'],
+    ['#19103e', '#876cb8', '#494682', '#64639e'],
+    ['#271e3b', '#9b4c50', '#9c5d45', '#c48357'],
+  ][a - 5]
+  const sky = c.createLinearGradient(0, 0, 0, 97)
+  sky.addColorStop(0, palette[0])
+  sky.addColorStop(1, palette[1])
+  r(0, 0, 400, 100, sky)
+  r(0, 93, 400, 127, palette[2])
+  if (a < 8) {
+    oval(337, 32, 21, 21, '#ffffc750')
+    oval(337, 32, 16, 16, '#fff9d0')
+    for (let i = 0; i < 8; i++) {
+      let x = i * 58,
+        y = 16 + rand() * 35
+      oval(x, y, 22, 5, '#fff5ebbd')
+      oval(x - 5, y - 5, 10, 7, '#fff5ebbd')
+    }
+    for (let i = 0; i < 9; i++) {
+      const x = i * 56
+      if (a === 7) {
+        for (let j = 0; j < 60; j++) {
+          r(x - j, 34 + j, 2 * j, 1, j < 16 ? 'white' : '#99b1e3')
+          r(x, 34 + j, j, 1, j < 16 ? '#dcefff' : '#7889c9')
+        }
+      } else oval(x, 94, 48, Math.floor(19 + rand() * 24), a === 5 ? '#d8794f' : '#58ac7d')
+    }
+  }
+  if (a === 5) {
+    for (let i = 0; i < 14; i++) {
+      let u = i * 32,
+        y = 88 + rand() * 8
+      box(u - 3, y - 28, 7, 28, wood)
+      for (let k = -1; k <= 1; k++) {
+        oval(u + 11 * k, y - 38 + 7 * Math.abs(k), 14, 14, '#993e30')
+        oval(u + 11 * k, y - 41 + 7 * Math.abs(k), 13, 12, i % 2 ? '#ed672d' : '#ffa931')
+      }
+      for (let k = 0; k < 7; k++) {
+        let x = u + rand() * 32 - 16,
+          v = y - 26 - rand() * 19
+        oval(x, v, 3, 3, '#b52b21')
+        r(x - 1, v - 2, 2, 2, cream)
+      }
+    }
+  } else if (a === 6) {
+    for (let i = 0; i < 12; i++) at(i * 36, 94, () => item('house'), 0.5 + rand() * 0.3)
+    for (let y of [82, 88]) box(0, y, 400, 3, sand)
+    for (let x = 0; x < 400; x += 18) box(x, 78, 4, 18, cream)
+  } else if (a === 7) {
+    for (let j = 0; j < 22; j++) {
+      let x = j * 20
+      pine(x, 94, 26 + Math.floor(rand() * 16))
+      oval(x, 93, 20, 6, '#fff')
+    }
+  } else if (a === 8) {
+    for (let j = 0; j < 150; j++) {
+      let x = rand() * 400,
+        y = rand() * 80
+      r(x, y, 1, 1, cream)
+      if (j % 7 === 0) {
+        r(x - 2, y, 5, 1, cream)
+        r(x, y - 2, 1, 5, cream)
+      }
+    }
+    for (let i = 0; i < 18; i++) oval(i * 25, 92, 30, 12 + Math.floor(rand() * 16), '#292553')
+    for (let x of [39, 361]) {
+      oval(x, 59, 29, 29, ink)
+      oval(x, 57, 27, 26, '#6a7bba')
+      r(x - 4, 30, 8, 32, '#28264b')
+      box(x - 24, 58, 48, 34, '#d9b779')
+      for (let u = -15; u <= 15; u += 15) box(x + u - 3, 66, 6, 18, '#494176')
+      box(x - 30, 55, 60, 5, gold)
+    }
+  } else {
+    for (let x = 0; x < 400; x += 50) {
+      box(x, 0, 48, 94, '#50283a')
+      for (let y = 23; y < 94; y += 23) {
+        for (let k = 3; k < 46; k += 6) {
+          const h = Math.floor(10 + rand() * 10)
+          const col = ['#548697', '#cb5240', '#658155', '#9877aa', '#d68936'][
+            Math.floor(rand() * 5)
+          ]
+          r(x + k, y - h, 5, h, col)
+          r(x + k, y - 5, 5, 1, gold)
+        }
+        box(x, y, 49, 3, wood)
+      }
+      r(x, 0, 3, 95, sand)
+    }
+    for (let x of [50, 350]) {
+      box(x - 2, 0, 4, 40, wood)
+      oval(x, 44, 14, 14, '#ffbe4e5c')
+      box(x - 7, 33, 14, 19, gold)
+      box(x - 4, 36, 8, 13, cream)
+    }
+    for (let y = 96; y < 220; y += 12) {
+      r(0, y, 400, 1, '#673c40')
+      for (let x = (y % 24) * 2; x < 400; x += 56) r(x, y, 1, 12, '#673c40')
+    }
+  }
+  for (let j = 0; j < 250; j++) {
+    let x = rand() * 400,
+      y = 97 + rand() * 122
+    r(x, y, rand() * 5 + 1, 1, palette[3])
+    if (a < 7 && j % 6 === 0) {
+      r(x, y - 3, 1, 4, '#4a924d')
+      r(x - 1, y - 6, 4, 4, j % 3 ? '#fff4ab' : '#f66936')
+    }
+  }
+  if (a >= 8) {
+    for (let j = 0; j < 130; j++) {
+      let w = 28 + Math.floor(j * 0.4)
+      r(200 - w, 93 + j, w * 2, 1, a === 8 ? '#635394' : '#a52e4f')
+      for (let d of [-1, 1]) r(200 + d * (w - 2), 93 + j, 2, 1, a === 8 ? '#90bcf7' : gold)
+    }
+  }
+  for (let x of [2, 398])
+    for (let y of [116, 168, 219]) {
+      if (a === 7) {
+        pine(x, y, 52)
+        oval(x, y, 23, 5, 'white')
+      } else if (a === 9) {
+        box(x - 12, y - 52, 24, 51, wood)
+        box(x - 15, y - 5, 30, 5, gold)
+        r(x - 4, y - 49, 8, 44, sand)
+      } else at(x, y, () => item(a === 8 ? 'crystal' : 'bush'), 1.4)
+    }
+}
 function landscape(m: number, home: boolean) {
   const a = Math.floor(m / 3),
     water = m === 0 || a === 2
   let seed = 417 + a,
     rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  let sky = c.createLinearGradient(0, 0, 0, 91)
-  sky.addColorStop(0, ['#409ff5', '#4384de', '#0ea0f0', '#7564bf', '#171832'][a])
-  sky.addColorStop(1, ['#fffbcb', '#bbf2ff', '#fffada', '#ffdaba', '#56488d'][a])
-  r(0, 0, 400, 220, sky)
-  if (a < 4) {
-    oval(345, 30, 20, 20, '#fff8c456')
-    oval(345, 30, 15, 15, '#fff9c8')
-    for (let j = 0; j < 8; j++) {
-      let u = j * 61 - 18,
-        v = 17 + rand() * 35
-      for (let k = -2; k <= 2; k++) oval(u + k * 9, v, 12, Math.floor(5 + rand() * 10), '#fffcefdf')
-    }
-    for (let l = 0; l < 2; l++)
-      for (let j = 0; j < 7; j++) {
-        let x = 74 * j + rand() * 30 - 25,
-          h = Math.floor(rand() * 31 + 31) - l * 18 + (a === 1 ? 18 : 0)
-        for (let k = 0; k < h; k++) {
-          let w = Math.round(k * 1.17 + Math.sin(k * 0.39) * 2)
-          r(x - w, 94 - h + k, w * 2, 1, l ? '#3f91a1' : '#6aa6cc')
-          r(
-            x - w,
-            94 - h + k,
-            w + Math.sin(k * 0.5) * 4,
-            1,
-            k < 10 && a === 1 ? '#f9ffff' : l ? '#6cc5af' : '#90cbe3',
-          )
-        }
+  if (a >= 5) secondChapter(a, rand)
+  else {
+    let sky = c.createLinearGradient(0, 0, 0, 91)
+    sky.addColorStop(0, ['#409ff5', '#4384de', '#0ea0f0', '#7564bf', '#171832'][a])
+    sky.addColorStop(1, ['#fffbcb', '#bbf2ff', '#fffada', '#ffdaba', '#56488d'][a])
+    r(0, 0, 400, 220, sky)
+    if (a < 4) {
+      oval(345, 30, 20, 20, '#fff8c456')
+      oval(345, 30, 15, 15, '#fff9c8')
+      for (let j = 0; j < 8; j++) {
+        let u = j * 61 - 18,
+          v = 17 + rand() * 35
+        for (let k = -2; k <= 2; k++)
+          oval(u + k * 9, v, 12, Math.floor(5 + rand() * 10), '#fffcefdf')
       }
-  } else {
-    for (let j = 0; j < 90; j++) {
-      let x = j * 5,
-        h = Math.floor(9 + rand() * 34 + Math.cos(x / 13) * 13)
-      for (let k = 0; k < h; k++)
-        r(x - 8 + k * 0.15, k, Math.max(1, 17 - k * 0.32), 1, j % 3 ? '#302652' : '#221e43')
+      for (let l = 0; l < 2; l++)
+        for (let j = 0; j < 7; j++) {
+          let x = 74 * j + rand() * 30 - 25,
+            h = Math.floor(rand() * 31 + 31) - l * 18 + (a === 1 ? 18 : 0)
+          for (let k = 0; k < h; k++) {
+            let w = Math.round(k * 1.17 + Math.sin(k * 0.39) * 2)
+            r(x - w, 94 - h + k, w * 2, 1, l ? '#3f91a1' : '#6aa6cc')
+            r(
+              x - w,
+              94 - h + k,
+              w + Math.sin(k * 0.5) * 4,
+              1,
+              k < 10 && a === 1 ? '#f9ffff' : l ? '#6cc5af' : '#90cbe3',
+            )
+          }
+        }
+    } else {
+      for (let j = 0; j < 90; j++) {
+        let x = j * 5,
+          h = Math.floor(9 + rand() * 34 + Math.cos(x / 13) * 13)
+        for (let k = 0; k < h; k++)
+          r(x - 8 + k * 0.15, k, Math.max(1, 17 - k * 0.32), 1, j % 3 ? '#302652' : '#221e43')
+      }
+      for (let j = 0; j < 22; j++) at(j * 20, 80, () => item('crystal'), rand() + 0.4)
     }
-    for (let j = 0; j < 22; j++) at(j * 20, 80, () => item('crystal'), rand() + 0.4)
-  }
-  const ground = ['#91cd57', '#92ce5f', '#fbd286', '#73bea1', '#625b97'][a]
-  r(0, 78, 400, 142, ground)
-  if (a === 1) {
-    for (let i = 0; i < 400; i++) {
-      let h = 177 - Math.floor((i + 10) / 22) * 7
-      r(i, 78, 1, h - 78, '#a0d4ec')
-      r(i, h, 1, 220 - h, '#936458')
-      r(i, h + 8, 1, 220 - h, i % 14 < 4 ? '#755163' : '#b97e58')
-      r(i, h, 1, 6, '#355659')
-      r(i, h - 7, 1, 10, ground)
-      r(i, h - 7, 1, 3, '#d4ed77')
+    const ground = ['#91cd57', '#92ce5f', '#fbd286', '#73bea1', '#625b97'][a]
+    r(0, 78, 400, 142, ground)
+    if (a === 1) {
+      for (let i = 0; i < 400; i++) {
+        let h = 177 - Math.floor((i + 10) / 22) * 7
+        r(i, 78, 1, h - 78, '#a0d4ec')
+        r(i, h, 1, 220 - h, '#936458')
+        r(i, h + 8, 1, 220 - h, i % 14 < 4 ? '#755163' : '#b97e58')
+        r(i, h, 1, 6, '#355659')
+        r(i, h - 7, 1, 10, ground)
+        r(i, h - 7, 1, 3, '#d4ed77')
+      }
+      for (let j = 0; j < 15; j++)
+        pine(26 * j, 166 - Math.floor((26 * j + 10) / 22) * 7, Math.floor(15 + rand() * 26))
+    } else if (a !== 2 && a !== 4) {
+      for (let j = 0; j < 22; j++) pine(j * 20, 82, 24 + Math.floor(rand() * 25))
+      for (let i = 0; i < 20; i++)
+        at(i * 22, 79 + rand() * 8, () => item('tree'), 0.54 + rand() * 0.38)
     }
-    for (let j = 0; j < 15; j++)
-      pine(26 * j, 166 - Math.floor((26 * j + 10) / 22) * 7, Math.floor(15 + rand() * 26))
-  } else if (a !== 2 && a !== 4) {
-    for (let j = 0; j < 22; j++) pine(j * 20, 82, 24 + Math.floor(rand() * 25))
-    for (let i = 0; i < 20; i++)
-      at(i * 22, 79 + rand() * 8, () => item('tree'), 0.54 + rand() * 0.38)
-  }
-  for (let j = 0; j < 620; j++) {
-    let u = rand() * 400,
-      v = 79 + rand() * 141
-    if (a === 1 && v < 180 - u * 0.32) continue
-    r(u, v, 2 + rand() * 4, 1, '#20243d20')
-    if (a === 4 || a === 2) {
-      r(u, v - 1, 3, 1, '#ffefcd54')
-      continue
-    }
-    r(u, v - 2, 1, 2, '#3a905e')
-    r(u + 2, v - 3, 1, 3, '#63a346')
-    if (j % 9 === 0) {
-      r(u, v - 4, 3, 3, j % 2 ? '#fffbdd' : '#ff8152')
-      r(u + 1, v - 3, 1, 1, gold)
-    }
-  }
-  if (water) {
-    for (let i = 0; i < 400; i++) {
-      let h = Math.floor(Math.sin(i / 23) * 3 + Math.cos(i / 7))
-      let top = a === 2 ? 71 : 91 + h
-      r(i, top, 1, 140 + h - top, '#269ac9')
-      r(i, top, 1, 5, '#1978b1')
-      r(i, top, 1, 2, cream)
-      r(i, 126 + h, 1, 16, '#4bcec8')
-      r(i, 135 + h, 1, 8, '#91ebcc')
-      r(i, 140 + h, 1, 3, cream)
-    }
-    for (let j = 0; j < 105; j++) {
+    for (let j = 0; j < 620; j++) {
       let u = rand() * 400,
-        v = 99 + rand() * 34
-      r(u, v, rand() * 9 + 3, 1, j % 3 ? '#fffbd45e' : '#1460ac57')
+        v = 79 + rand() * 141
+      if (a === 1 && v < 180 - u * 0.32) continue
+      r(u, v, 2 + rand() * 4, 1, '#20243d20')
+      if (a === 4 || a === 2) {
+        r(u, v - 1, 3, 1, '#ffefcd54')
+        continue
+      }
+      r(u, v - 2, 1, 2, '#3a905e')
+      r(u + 2, v - 3, 1, 3, '#63a346')
+      if (j % 9 === 0) {
+        r(u, v - 4, 3, 3, j % 2 ? '#fffbdd' : '#ff8152')
+        r(u + 1, v - 3, 1, 1, gold)
+      }
     }
-  }
-  if (m === 9) for (let [u, v] of spots(m)) line(200, 171, u, v, 12, sand)
-  for (let j = 0; j < 10; j++) {
-    let x = j % 2 ? 397 : 3,
-      y = 95 + Math.floor(j / 2) * 34
-    if (a === 2) {
-      if (j === 6 || j === 7) palm(x, y)
-      continue
+    if (water) {
+      for (let i = 0; i < 400; i++) {
+        let h = Math.floor(Math.sin(i / 23) * 3 + Math.cos(i / 7))
+        let top = a === 2 ? 71 : 91 + h
+        r(i, top, 1, 140 + h - top, '#269ac9')
+        r(i, top, 1, 5, '#1978b1')
+        r(i, top, 1, 2, cream)
+        r(i, 126 + h, 1, 16, '#4bcec8')
+        r(i, 135 + h, 1, 8, '#91ebcc')
+        r(i, 140 + h, 1, 3, cream)
+      }
+      for (let j = 0; j < 105; j++) {
+        let u = rand() * 400,
+          v = 99 + rand() * 34
+        r(u, v, rand() * 9 + 3, 1, j % 3 ? '#fffbd45e' : '#1460ac57')
+      }
     }
-    if (a === 1 && j < 6) continue
-    at(x, y, () => item(a === 4 ? 'crystal' : 'tree'), 1.5)
-  }
-  for (let j = 0; j < 13; j++) {
-    let u = j % 2 ? 400 - rand() * 105 : rand() * 103
-    at(
-      u,
-      221 + rand() * 12,
-      () => item(a === 4 ? 'crystal' : a === 2 ? 'rock' : 'bush'),
-      0.8 + rand(),
-    )
+    if (m === 9) for (let [u, v] of spots(m)) line(200, 171, u, v, 12, sand)
+    for (let j = 0; j < 10; j++) {
+      let x = j % 2 ? 397 : 3,
+        y = 95 + Math.floor(j / 2) * 34
+      if (a === 2) {
+        if (j === 6 || j === 7) palm(x, y)
+        continue
+      }
+      if (a === 1 && j < 6) continue
+      at(x, y, () => item(a === 4 ? 'crystal' : 'tree'), 1.5)
+    }
+    for (let j = 0; j < 13; j++) {
+      let u = j % 2 ? 400 - rand() * 105 : rand() * 103
+      at(
+        u,
+        221 + rand() * 12,
+        () => item(a === 4 ? 'crystal' : a === 2 ? 'rock' : 'bush'),
+        0.8 + rand(),
+      )
+    }
   }
   if (!home) {
     spots(m).forEach(([u, v], i) => {
       oval(u, v + 3, 24, 5, '#23233240')
-      at(u, v, () => item(rows[m][4].split(' ')[i]), 1.12)
+      at(u, v, () => item(missions[m][4].split(' ')[i]), 1.12)
     })
   } else {
     at(71, 126, () => item('house'), 1.6)
@@ -404,6 +765,12 @@ export function paint(el, m, p, x, y, time, walking, help, party = [], home = fa
   c.drawImage(background, 0, 0)
   t = time / 600
   let a = Math.floor(m / 3)
+  if (a === 7 || a === 5)
+    for (let j = 0; j < 34; j++) {
+      const u = (j * 113 + Math.sin(t + j) * 6) % 400,
+        v = (j * 71 + t * 10) % 218
+      r(u, v, a === 5 ? 3 : 2, 2, a === 5 ? '#ffab45' : 'white')
+    }
   if (m === 0 || a === 2)
     for (let i = 0; i < 30; i++) {
       let u = (i * 47 + t * 5) % 400,
@@ -434,7 +801,7 @@ export function paint(el, m, p, x, y, time, walking, help, party = [], home = fa
   }
   if (!home)
     spots(m).forEach(([u, v], i) => {
-      const highlight = help && +rows[m][5] === i
+      const highlight = help && +missions[m][5] === i
       // Keep the target number clear of the approaching explorer.
       at(u + 30, v - 5 + (highlight ? 2 * Math.sin(t * 5) : 0), () => {
         if (highlight) oval(0, 0, 12, 12, '#ffec62ac')

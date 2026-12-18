@@ -1,3 +1,4 @@
+import { missions, seals } from './data'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BookOpen,
@@ -98,7 +99,10 @@ export function Home({ navigate, sound, toggle }) {
             </li>
             <li>편지를 읽고 알맞은 그림을 눌러 봐. 키보드의 1, 2, 3으로도 고를 수 있어.</li>
             <li>낯선 낱말은 작은 사전에서 찾아봐. 찾은 낱말은 도감에 모여.</li>
-            <li>한 지역에서 미션 3개를 해결하면 황금사전 조각을 얻을 수 있어!</li>
+            <li>
+              한 지역에 편지는 3장씩 있어. 2부에서는 마지막에 빈칸에 알맞은 낱말도 골라야 조각을
+              얻어!
+            </li>
           </ol>
           <button className="primary" onClick={() => setHelp(false)}>
             알겠어!
@@ -112,7 +116,9 @@ export function Home({ navigate, sound, toggle }) {
 export function MapView({ levels, step, areas }) {
   return (
     <>
-      <h2>탐험 지도</h2>
+      <h2>
+        탐험 지도 · {step}/{levels.length * 3}
+      </h2>
       <ol className="route">
         {levels.map((area, i) => {
           let complete = Math.min(3, Math.max(0, step - i * 3))
@@ -130,5 +136,34 @@ export function MapView({ levels, step, areas }) {
         })}
       </ol>
     </>
+  )
+}
+export function SealPuzzle({ area, solve }: { area: number; solve: () => void }) {
+  const [miss, setMiss] = useState('')
+  const seal = seals[area]
+  const choices = missions.slice(area * 3, area * 3 + 3)
+  const [before, after] = seal.sentence.split('□')
+  return (
+    <Dialog kind="seal" label="낱말 봉인">
+      <BookOpen />
+      <h2>마지막 봉인을 풀어 줘!</h2>
+      <p>빈칸에 들어갈 낱말을 골라 봐.</p>
+      <div className="sentence">
+        {before}
+        <strong>?</strong>
+        {after}
+      </div>
+      {choices.map(([word, meaning]) => (
+        <button
+          key={word}
+          onClick={() =>
+            word === seal.answer ? solve() : setMiss('다시 골라 봐! ' + word + ' · ' + meaning)
+          }
+        >
+          {word}
+        </button>
+      ))}
+      <p role="status">{miss}</p>
+    </Dialog>
   )
 }

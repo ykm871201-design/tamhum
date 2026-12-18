@@ -1,3 +1,4 @@
+import { areas, missions } from './data'
 export function readStore(key: string, fallback: any) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback
@@ -12,7 +13,7 @@ export function loadSolo() {
     typeof p.name !== 'string' ||
     !Number.isInteger(p.step) ||
     p.step < 0 ||
-    p.step > 15 ||
+    p.step > (p.secondHalf ? missions.length - 15 : missions.length) ||
     !Number.isInteger(p.pet) ||
     p.pet < 0 ||
     p.pet > 7
@@ -38,8 +39,9 @@ export function validRoom(room) {
     !!room &&
     Array.isArray(room.levels) &&
     room.levels.length > 0 &&
-    room.levels.length <= 5 &&
-    room.levels.every((i) => Number.isInteger(i) && i >= 0 && i < 5) &&
+    room.levels.length <= areas.length &&
+    new Set(room.levels).size === room.levels.length &&
+    room.levels.every((i) => Number.isInteger(i) && i >= 0 && i < areas.length) &&
     typeof room.title === 'string' &&
     typeof room.owner === 'string' &&
     ['wait', 'intro', 'run', 'pause', 'end'].includes(room.status) &&
@@ -52,7 +54,7 @@ export function validRoom(room) {
         typeof player.name === 'string' &&
         Number.isInteger(player.step) &&
         player.step >= 0 &&
-        player.step <= 15 &&
+        player.step <= missions.length &&
         Number.isInteger(player.pet) &&
         player.pet >= 0 &&
         player.pet < 8,

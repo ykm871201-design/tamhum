@@ -1,10 +1,10 @@
 import React, { useEffect, useState as state } from 'react'
 import { createRoot } from 'react-dom/client'
 import QR from 'qrcode'
-import { rows, areas, pets, questions } from './data'
+import { rows, areas, pets, questions, allLevels, chapters, missions, wordIds, seals } from './data'
 import { Avatar, Book, Scene } from './scene'
 import { joinRoom, login, live, read, watch, write } from './sync'
-import { Home, Dialog, MapView } from './ui'
+import { Home, Dialog, MapView, SealPuzzle } from './ui'
 import { clock, formatTime, loadSolo, toggleRun, validRoom } from './logic'
 import {
   Map,
@@ -68,14 +68,15 @@ function App() {
     [name, N] = state(''),
     [err, E] = state(''),
     [busy, B] = state(false)
+  let [secondHalf, setSecondHalf] = state(false)
   let [solo, L] = state(loadSolo),
     [sound, H] = state(true),
     [options, O] = state<any>({
       title: '우리 반 낱말 탐험대',
-      minutes: 20,
+      minutes: 40,
       groups: 0,
       easy: true,
-      levels: [0, 1, 2, 3, 4],
+      levels: allLevels,
     })
   function navigate(next) {
     if (sound) tone(523)
@@ -121,6 +122,7 @@ function App() {
               step: 0,
               found: {},
               intro: true,
+              secondHalf,
               easy: options.easy,
             }
         localStorage.solo = JSON.stringify(p)
@@ -171,7 +173,7 @@ function App() {
         H={H}
         p={solo}
         room={{
-          levels: [0, 1, 2, 3, 4],
+          levels: solo.secondHalf ? chapters[1] : allLevels,
           status: solo.intro ? 'intro' : 'run',
           easy: solo.easy ?? options.easy,
         }}
@@ -271,7 +273,7 @@ function App() {
                   value={options.minutes}
                   onChange={(e) => O({ ...options, minutes: +e.target.value })}
                 >
-                  {[0, 10, 15, 20, 25, 30, 40].map((i) => (
+                  {[0, 10, 15, 20, 25, 30, 40, 50, 60].map((i) => (
                     <option value={i} key={i}>
                       {i ? i + '분' : '시간 제한 없음'}
                     </option>
@@ -289,23 +291,35 @@ function App() {
                   ))}
                 </select>
                 <br />
-                {areas.map((a, i) => (
-                  <button
-                    key={i}
-                    className={options.levels.includes(i) ? 'active' : ''}
-                    onClick={() =>
-                      O({
-                        ...options,
-                        levels: options.levels.includes(i)
-                          ? options.levels.filter((j) => j !== i)
-                          : [...options.levels, i].sort(),
-                      })
-                    }
-                  >
-                    {a}
-                  </button>
-                ))}
-                <br />
+                <div className="courses">
+                  {[allLevels, ...chapters].map((levels, i) => (
+                    <button key={i} onClick={() => O({ ...options, levels })}>
+                      {['전체 선택', '1부 선택', '2부 선택'][i]}
+                    </button>
+                  ))}
+                </div>
+                <strong>
+                  지역 {options.levels.length}곳 · 미션 {options.levels.length * 3}개
+                </strong>
+                <div className="zone-select">
+                  {areas.map((a, i) => (
+                    <button
+                      key={i}
+                      aria-pressed={options.levels.includes(i)}
+                      className={options.levels.includes(i) ? 'active' : ''}
+                      onClick={() =>
+                        O({
+                          ...options,
+                          levels: options.levels.includes(i)
+                            ? options.levels.filter((j) => j !== i)
+                            : [...options.levels, i].sort((a, b) => a - b),
+                        })
+                      }
+                    >
+                      {i + 1}. {a}
+                    </button>
+                  ))}
+                </div>
                 {easy}
                 <br />
                 <button
@@ -334,7 +348,17 @@ function App() {
                     onChange={(e) => C(e.target.value.replace(/\D/g, ''))}
                   />
                 ) : (
-                  easy
+                  <>
+                    <div className="courses">
+                      <button aria-pressed={!secondHalf} onClick={() => setSecondHalf(false)}>
+                        전체 탐험 · 30개
+                      </button>
+                      <button aria-pressed={secondHalf} onClick={() => setSecondHalf(true)}>
+                        2부부터 · 15개
+                      </button>
+                    </div>
+                    {easy}
+                  </>
                 )}
                 {choices}
                 <button
@@ -352,7 +376,12 @@ function App() {
                   {screen === 'solo' ? '새 탐험' : '입장하기'}
                 </button>
                 {screen === 'solo' && solo && (
-                  <button onClick={() => enter(false, true)}>이어하기</button>
+                  <>
+                    <button onClick={() => enter(false, true)}>이어하기</button>
+                    <p>
+                      저장된 탐험 · {solo.name} · {solo.step}/{solo.secondHalf ? 15 : 30}
+                    </p>
+                  </>
                 )}
               </>
             )}
@@ -374,12 +403,12 @@ function Game({ p, room: r, save, error = '', sound, H }) {
     left = clock(r, n),
     found = Object.fromEntries(Object.entries(p.found || {}).filter(([, v]) => v)),
     count = Object.keys(found).length,
-    step = p.step,
     total = r.levels.length * 3,
+    step = Math.min(p.step, total),
     done = step >= total,
     a = r.levels[Math.min(Math.floor(step / 3), r.levels.length - 1)],
     m = a * 3 + (step % 3),
-    row = rows[m],
+    row = missions[m],
     pieces = Math.floor(step / 3)
   let paused = r.status === 'pause' || (r.end && left === 0),
     waiting = r.status === 'wait'
@@ -411,7 +440,7 @@ function Game({ p, room: r, save, error = '', sound, H }) {
     fx(622)
   }
   function lookup() {
-    let k = r.easy ? m : -1
+    let k = r.easy ? wordIds[m] : -1
     if (k >= 0) record(k)
     D(k)
   }
@@ -424,16 +453,18 @@ function Game({ p, room: r, save, error = '', sound, H }) {
       return
     }
     fx(784)
-    M(step % 3 === 2 ? 'piece' : 'win')
+    M(step % 3 === 2 ? (seals[a] ? 'seal' : 'piece') : 'win')
   }
   let title =
-    count >= 15
-      ? '낱말 박사'
-      : count >= 8
-        ? '사전 연구가'
-        : count >= 3
-          ? '낱말 수집가'
-          : '새싹 탐험가'
+    count >= 30
+      ? '황금사전 박사'
+      : count >= 15
+        ? '낱말 박사'
+        : count >= 8
+          ? '사전 연구가'
+          : count >= 3
+            ? '낱말 수집가'
+            : '새싹 탐험가'
   let party = Object.values<any>(r.players || {})
     .filter((o) => o !== p && o.online)
     .map((o, i) => ({
@@ -497,6 +528,7 @@ function Game({ p, room: r, save, error = '', sound, H }) {
           </div>
         ) : (
           !done &&
+          popup !== 'seal' &&
           r.status === 'run' && (
             <div className="quest">
               <Mail />
@@ -546,7 +578,7 @@ function Game({ p, room: r, save, error = '', sound, H }) {
             </h2>
             {!r.owner ? (
               <button onClick={() => (slide < 3 ? T(slide + 1) : save({ intro: false }))}>
-                {slide < 3 ? '다음' : '숲으로 출발'}
+                {slide < 3 ? '다음' : a === 0 ? '숲으로 출발' : '과수원으로 출발'}
               </button>
             ) : (
               '잠시 뒤 출발해요'
@@ -557,13 +589,13 @@ function Game({ p, room: r, save, error = '', sound, H }) {
         modal(
           <>
             <h2>어떤 낱말이 어려웠나요?</h2>
-            {rows.slice(0, 15).map(
+            {missions.map(
               ([w], i) =>
                 r.levels.includes(Math.floor(i / 3)) && (
                   <button
                     key={w}
-                    className={p.vote === i ? 'active' : ''}
-                    onClick={() => save({ vote: i })}
+                    className={p.vote === wordIds[i] ? 'active' : ''}
+                    onClick={() => save({ vote: wordIds[i] })}
                   >
                     {w}
                   </button>
@@ -588,6 +620,14 @@ function Game({ p, room: r, save, error = '', sound, H }) {
           record={record}
           close={() => D(null)}
         />
+      ) : popup === 'seal' ? (
+        <SealPuzzle
+          area={a}
+          solve={() => {
+            fx(880)
+            M('piece')
+          }}
+        />
       ) : popup ? (
         modal(
           <>
@@ -606,6 +646,25 @@ function Game({ p, room: r, save, error = '', sound, H }) {
                 <Avatar i={0} s={popup === 'piece' ? 'chest' : 'key'} />
                 <h2>{popup === 'piece' ? '황금사전 조각 획득!' : '미션 성공!'}</h2>
                 {row[0]} · {row[1]}
+                {popup === 'piece' && (
+                  <p className="reward">
+                    조각 {pieces + 1}/{r.levels.length}{' '}
+                    {step + 1 < total
+                      ? ' · 다음 지역 ' + areas[r.levels[pieces + 1]]
+                      : ' · 마지막 조각'}
+                  </p>
+                )}
+                {popup === 'piece' && seals[a] && (
+                  <>
+                    <p>“{seals[a].sentence.replace('□', seals[a].answer)}”</p>
+                    {(a === 9 || r.levels[pieces + 1] === a + 1) && <p>{seals[a].reward}</p>}
+                  </>
+                )}
+                {popup === 'piece' && a === 4 && r.levels[pieces + 1] === 5 && (
+                  <p>
+                    동굴에서 찾은 편지에 새 지도가 그려져 있어. 2부에서는 낱말로 봉인을 풀어 보자!
+                  </p>
+                )}
               </>
             )}
             <br />
@@ -851,18 +910,20 @@ function Board({ r, code }) {
           <button onClick={() => set({ message: msg })}>안내</button>
           <select value="" onChange={(e) => set({ message: e.target.value })}>
             <option value="">뜻 보여 주기</option>
-            {rows.slice(0, 15).map(([w, d]) => (
-              <option key={w} value={w + ' · ' + d}>
-                {w}
-              </option>
-            ))}
+            {missions
+              .filter((_, i) => r.levels.includes(Math.floor(i / 3)))
+              .map(([w, d]) => (
+                <option key={w} value={w + ' · ' + d}>
+                  {w}
+                </option>
+              ))}
           </select>
           <select value={r.hint ?? -1} onChange={(e) => set({ hint: +e.target.value })}>
             <option value="-1">힌트 끄기</option>
             {r.levels.flatMap((a) =>
               [0, 1, 2].map((i) => (
                 <option key={3 * a + i} value={3 * r.levels.indexOf(a) + i}>
-                  {rows[3 * a + i][0]} 힌트
+                  {missions[3 * a + i][0]} 힌트
                 </option>
               )),
             )}
@@ -899,7 +960,7 @@ function Board({ r, code }) {
                       {p.online ? '접속' : '자리 비움'} · {p.name}
                     </td>
                     <td>
-                      미션 {p.step}/{total * 3} · 도감{' '}
+                      미션 {Math.min(p.step, total * 3)}/{total * 3} · 도감{' '}
                       {Object.values(p.found || {}).filter(Boolean).length}
                     </td>
                     <td>

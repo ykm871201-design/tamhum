@@ -16,18 +16,18 @@
               ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val()>=0 && newData.val()<8"
             },
             "step": {
-              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val()<=15"
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val()<=30"
             },
             "online": {
               ".validate": "newData.isBoolean()"
             },
             "vote": {
-              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val()>=0 && newData.val()<15"
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && ((newData.val()>=0 && newData.val()<15) || (newData.val()>=50 && newData.val()<65))"
             },
             "found": {
               ".validate": "newData.hasChildren()",
               "$n": {
-                ".validate": "$n.matches(/^([0-9]|[1-4][0-9])$/) && newData.val() == true"
+                ".validate": "$n.matches(/^([0-9]|[1-5][0-9]|6[0-4])$/) && newData.val() == true"
               }
             },
             "x": {
