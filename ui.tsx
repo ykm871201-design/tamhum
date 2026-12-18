@@ -27,7 +27,8 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current
-    dialog.showModal()
+    if (!dialog) return
+    if (!dialog.open) dialog.showModal()
     return () => dialog.close()
   }, [])
   return (
@@ -50,7 +51,15 @@ export function Dialog({
   )
 }
 
-export function Home({ navigate, sound, toggle }) {
+export function Home({
+  navigate,
+  sound,
+  toggle,
+}: {
+  navigate: (next: string) => void
+  sound: boolean
+  toggle: () => void
+}) {
   const [help, setHelp] = useState(false)
   return (
     <div className="hero">
@@ -113,7 +122,15 @@ export function Home({ navigate, sound, toggle }) {
   )
 }
 
-export function MapView({ levels, step, areas }) {
+export function MapView({
+  levels,
+  step,
+  areas,
+}: {
+  levels: number[]
+  step: number
+  areas: string[]
+}) {
   return (
     <>
       <h2>
@@ -142,24 +159,38 @@ export function SealPuzzle({ area, solve }: { area: number; solve: () => void })
   const [miss, setMiss] = useState('')
   const seal = seals[area]
   const choices = missions.slice(area * 3, area * 3 + 3)
+  const pick = (index: number) => {
+    const [word, meaning] = choices[index]
+    if (word === seal.answer) solve()
+    else setMiss('다시 골라 봐! ' + word + ' · ' + meaning)
+  }
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (
+        !event.repeat &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        /^[123]$/.test(event.key)
+      )
+        pick(Number(event.key) - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
   const [before, after] = seal.sentence.split('□')
   return (
     <Dialog kind="seal" label="낱말 봉인">
       <BookOpen />
       <h2>마지막 봉인을 풀어 줘!</h2>
       <p>빈칸에 들어갈 낱말을 골라 봐.</p>
-      <div className="sentence">
+      <div key={miss} className={miss ? 'sentence shake' : 'sentence'}>
         {before}
         <strong>?</strong>
         {after}
       </div>
-      {choices.map(([word, meaning]) => (
-        <button
-          key={word}
-          onClick={() =>
-            word === seal.answer ? solve() : setMiss('다시 골라 봐! ' + word + ' · ' + meaning)
-          }
-        >
+      {choices.map(([word], index) => (
+        <button key={word} onClick={() => pick(index)}>
           {word}
         </button>
       ))}

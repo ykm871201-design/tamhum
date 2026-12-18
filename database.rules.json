@@ -3,11 +3,11 @@
     "rooms": {
       "$code": {
         ".read": "auth != null && $code.matches(/^[0-9]{6}$/) && (!data.exists() || data.child('owner').val() == auth.uid || (data.child('players').child(auth.uid).exists() && !data.child('blocked').child(auth.uid).exists()))",
-        ".write": "auth != null && (data.child('owner').val() == auth.uid || (!data.exists() && newData.child('owner').val() == auth.uid && auth.token.firebase.sign_in_provider == 'google.com'))",
+        ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && (data.child('owner').val() == auth.uid || (!data.exists() && newData.child('owner').val() == auth.uid && auth.token.firebase.sign_in_provider == 'google.com'))",
         "players": {
           "$uid": {
             ".read": "auth != null && auth.uid == $uid",
-            ".write": "auth != null && auth.uid == $uid && data.parent().parent().child('owner').exists() && data.parent().parent().child('owner').val() != auth.uid && !data.parent().parent().child('blocked').child($uid).exists() && (data.exists() || data.parent().parent().child('locked').val() == false) && newData.exists()",
+            ".write": "auth != null && $code.matches(/^[0-9]{6}$/) && auth.uid == $uid && data.parent().parent().child('owner').exists() && data.parent().parent().child('owner').val() != auth.uid && !data.parent().parent().child('blocked').child($uid).exists() && (data.exists() || data.parent().parent().child('locked').val() == false) && newData.exists()",
             ".validate": "newData.hasChildren(['name','pet','step'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12"
@@ -39,7 +39,75 @@
             "$other": {
               ".validate": false
             }
+          },
+          ".validate": "newData.hasChildren()"
+        },
+        ".validate": "!newData.exists() || newData.hasChildren(['owner','title','status','levels','locked','groups'])",
+        "owner": {
+          ".validate": "newData.isString() && ((!data.exists() && newData.val() == auth.uid) || newData.val() == data.val())"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+        },
+        "message": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(wait|intro|run|pause|end)$/)"
+        },
+        "levels": {
+          ".validate": "newData.hasChild('0')",
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]$/) && newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 9"
           }
+        },
+        "teams": {
+          ".validate": "newData.hasChildren()",
+          "$id": {
+            ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 8"
+          }
+        },
+        "blocked": {
+          ".validate": "newData.hasChildren()",
+          "$id": {
+            ".validate": "newData.val() == true"
+          }
+        },
+        "groups": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 8"
+        },
+        "minutes": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 60"
+        },
+        "hint": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= -1 && newData.val() <= 29"
+        },
+        "question": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 4"
+        },
+        "easy": {
+          ".validate": "newData.isBoolean()"
+        },
+        "locked": {
+          ".validate": "newData.isBoolean()"
+        },
+        "mute": {
+          ".validate": "newData.isBoolean()"
+        },
+        "timed": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "start": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+        },
+        "end": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+        },
+        "left": {
+          ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
         }
       }
     }

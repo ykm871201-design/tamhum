@@ -1,6 +1,5 @@
-import tailwindcss from '@tailwindcss/vite'
-export default {
-  plugins: [tailwindcss()],
+import { defineConfig } from 'vite'
+export default defineConfig({
   base: './',
   build: {
     rollupOptions: {
@@ -11,4 +10,4 @@ export default {
       },
     },
   },
-}
+})

@@ -1,4 +1,72 @@
-@import 'tailwindcss';
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+}
+button,
+input,
+select,
+dialog {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+dialog {
+  text-align: inherit;
+}
+h1,
+h2 {
+  font-weight: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+table {
+  border-collapse: collapse;
+  text-indent: 0;
+}
+ol {
+  list-style: none;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+hr {
+  border-top-width: 1px;
+}
+small {
+  font-size: 80%;
+}
+.shake {
+  animation: shake 0.26s ease-in-out;
+}
+.notice {
+  animation: notice 1.6s ease-out;
+}
+@keyframes shake {
+  25%,
+  75% {
+    translate: -5px 0;
+  }
+  50% {
+    translate: 5px 0;
+  }
+}
+@keyframes notice {
+  0%,
+  60% {
+    background: #ffe381;
+    color: var(--ink);
+    box-shadow: 0 0 0 0.2em #ffe381;
+    border-radius: 0.3em;
+  }
+}
 :root {
   font-family: Jua, 'Malgun Gothic', sans-serif;
   --ink: #40263b;
@@ -110,7 +178,7 @@ h2 {
   margin: 0.4em auto;
 }
 .landing {
-  background: #79d5ff url('/kingdom.png') center/100% 100% no-repeat;
+  background: #79d5ff url('./kingdom.webp') center/cover no-repeat;
 }
 .hero {
   height: 100%;
@@ -616,17 +684,32 @@ hr {
   width: 95%;
   padding: 0.55em 0.15em;
 }
-.regions section:nth-child(2) strong {
+.regions section[data-area='1'] strong {
   background: #c4e7fe;
 }
-.regions section:nth-child(3) strong {
+.regions section[data-area='2'] strong {
   background: #aae9eb;
 }
-.regions section:nth-child(4) strong {
+.regions section[data-area='3'] strong {
   background: #e1d3fa;
 }
-.regions section:nth-child(5) strong {
+.regions section[data-area='4'] strong {
   background: #ffda89;
+}
+.regions section[data-area='5'] strong {
+  background: #ffcb88;
+}
+.regions section[data-area='6'] strong {
+  background: #bee49b;
+}
+.regions section[data-area='7'] strong {
+  background: #cde5ff;
+}
+.regions section[data-area='8'] strong {
+  background: #d5c8ff;
+}
+.regions section[data-area='9'] strong {
+  background: #efbbaa;
 }
 .board table {
   width: 100%;
@@ -675,11 +758,6 @@ td {
     background-position: center bottom;
     background-color: #35a3ff;
   }
-  .landing:before {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
   .hero {
     position: relative;
     justify-content: center;
@@ -687,6 +765,9 @@ td {
     padding: 7dvh 0 min(32dvh, 53vw);
   }
   .landing:before {
+    content: '';
+    position: absolute;
+    inset: 0;
     background:
       radial-gradient(ellipse at 50% 33%, #c4faff77, transparent 55%),
       linear-gradient(
@@ -732,11 +813,13 @@ td {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    background: linear-gradient(#87d4ff, #ebfbff);
+    padding-top: 0.3em;
+    background: linear-gradient(#bdeaff, #56acf3 42%);
   }
   .stage:after {
     content: '';
     order: 3;
+    background: linear-gradient(#20263c, #352942);
     flex: 1;
     width: 100%;
   }
@@ -747,12 +830,7 @@ td {
     margin: 1.2em 0.45em;
     text-wrap: balance;
   }
-  .stage {
-    padding-top: 0.3em;
-  }
-  .stage:after {
-    background: linear-gradient(#20263c, #352942);
-  }
+
   .stage:has(.field[data-area='0']):after {
     background: linear-gradient(#91cd57, #2f8455);
   }
@@ -768,13 +846,26 @@ td {
   .stage:has(.field[data-area='4']):after {
     background: linear-gradient(#625b97, #352942);
   }
+  .stage:has(.field[data-area='5']):after {
+    background: linear-gradient(#eab753, #93512e);
+  }
+  .stage:has(.field[data-area='6']):after {
+    background: linear-gradient(#a3d557, #4c9857);
+  }
+  .stage:has(.field[data-area='7']):after {
+    background: linear-gradient(#cee9fa, #779fc3);
+  }
+  .stage:has(.field[data-area='8']):after {
+    background: linear-gradient(#494682, #2b2644);
+  }
+  .stage:has(.field[data-area='9']):after {
+    background: linear-gradient(#9c5d45, #6e3c49);
+  }
   .stage:before {
     content: '';
     flex: 0.5;
   }
-  .stage {
-    background: linear-gradient(#bdeaff, #56acf3 42%);
-  }
+
   .field {
     position: relative;
     height: min(71vw, 50dvh);
@@ -936,21 +1027,4 @@ td {
 .route li {
   gap: 0.4em;
   padding: 0.45em 0.7em;
-}
-@media (orientation: portrait) {
-  .stage:has(.field[data-area='5']):after {
-    background: linear-gradient(#eab753, #93512e);
-  }
-  .stage:has(.field[data-area='6']):after {
-    background: linear-gradient(#a3d557, #4c9857);
-  }
-  .stage:has(.field[data-area='7']):after {
-    background: linear-gradient(#cee9fa, #779fc3);
-  }
-  .stage:has(.field[data-area='8']):after {
-    background: linear-gradient(#494682, #2b2644);
-  }
-  .stage:has(.field[data-area='9']):after {
-    background: linear-gradient(#9c5d45, #6e3c49);
-  }
 }

@@ -1,39 +1,68 @@
 import React, { useEffect, useRef } from 'react'
-import { paint, spots, icon } from './art'
+import { createScene, spots, icon, type PartyMember } from './art'
 import { rows } from './data'
 import { Dialog } from './ui'
 import { readStore } from './logic'
 import { Bookmark, BookOpen, Star } from 'lucide-react'
-export function Avatar({ i, s = '' }) {
-  return <canvas width="64" height="64" aria-hidden="true" ref={(el) => icon(el, i, s)} />
+export const Avatar = React.memo(function Avatar({ i, s = '' }: { i: number; s?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    if (ref.current) icon(ref.current, i, s)
+  }, [i, s])
+  return <canvas width="64" height="64" aria-hidden="true" ref={ref} />
+})
+interface SceneProps {
+  m: number
+  home: boolean
+  pet: number
+  party: PartyMember[]
+  move: (x: number, y: number) => void
+  pick: (i: number) => void
+  help: boolean
+  tip: () => void
+  low: boolean
+  initialX?: number
+  initialY?: number
 }
-export function Scene(props) {
+export function Scene(props: SceneProps) {
+  const painter = useRef<ReturnType<typeof createScene> | null>(null)
   let el = useRef<HTMLCanvasElement>(null),
     latest = useRef(props)
   latest.current = props
   useEffect(() => {
-    let { m, home } = latest.current,
-      canvas = el.current,
-      x = 200,
-      y = 182,
-      path = [],
+    const { m, home, initialX, initialY } = latest.current
+    const canvas = el.current!
+    const paint = (painter.current ??= createScene(canvas))
+    let x = initialX ?? 200,
+      y = initialY ?? 182,
+      path: [number, number][] = [],
       last = 0,
-      frame,
-      done = null
+      frame: number,
+      done: (() => void) | null = null
+    let moveTimer: number | undefined
+    function queueMove() {
+      if (!home) return
+      window.clearTimeout(moveTimer)
+      moveTimer = window.setTimeout(() => latest.current.move(x, y), 180)
+    }
     // Four-pixel navigation grid. Interactions end on the near side of the object.
-    function go(u, v, cb = null) {
+    function go(u: number, v: number, cb: (() => void) | null = null) {
       let bank = m === 0 || Math.floor(m / 3) === 2
       let targets = spots(m)
-      let open = (a, b) =>
+      let open = (a: number, b: number) =>
         a >= 24 &&
         a <= 376 &&
         b <= 208 &&
         (home ? b >= 94 : b >= (bank ? 148 : 88)) &&
         (home || !targets.some(([i, j]) => Math.abs(i - a) < 24 && b <= j + 5 && b > j - 34))
+      if (!home && bank && y < 148) {
+        x = 200
+        y = 182
+      }
       type Node = [number, number, Node | null]
       let queue: Node[] = [[x, y, null]],
         seen = new Set([x + 400 * y]),
-        best = queue[0],
+        best: Node | null = queue[0],
         dist = Infinity
       for (let z = 0; z < queue.length; z++) {
         let node = queue[z],
@@ -59,12 +88,12 @@ export function Scene(props) {
       }
       path = []
       while (best) {
-        path.unshift(best)
+        path.unshift([best[0], best[1]])
         best = best[2]
       }
       done = cb
     }
-    function choose(i) {
+    function choose(i: number) {
       const [a, b] = spots(m)[i]
       go(a, b + 14, () => {
         if (m === 0 && i === 1) {
@@ -73,7 +102,7 @@ export function Scene(props) {
         } else latest.current.pick(i)
       })
     }
-    function click(e) {
+    function click(e: PointerEvent) {
       let b = canvas.getBoundingClientRect(),
         u = ((e.clientX - b.x) * 400) / b.width,
         v = ((e.clientY - b.y) * 220) / b.height
@@ -82,10 +111,14 @@ export function Scene(props) {
       else if (!home && u < 65 && (m === 0 ? v < 95 : v > 145)) latest.current.tip()
       else go(u, v, () => latest.current.move?.(x, y))
     }
-    function key(e) {
+    function key(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return
-      if (document.activeElement.tagName === 'INPUT' || document.querySelector('.veil')) return
-      if (!home && /^[123]$/.test(e.key)) {
+      if (
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName ?? '') ||
+        document.querySelector('.veil')
+      )
+        return
+      if (!home && !e.repeat && /^[123]$/.test(e.key)) {
         choose(+e.key - 1)
         return
       }
@@ -94,10 +127,10 @@ export function Scene(props) {
       ]
       if (d) {
         e.preventDefault()
-        go(x + d[0], y + d[1])
+        go(x + d[0], y + d[1], queueMove)
       }
     }
-    function loop(time) {
+    function loop(time: number) {
       frame = requestAnimationFrame(loop)
       let p = latest.current
       if (time - last < (p.low ? 49 : 26) || document.hidden) return
@@ -105,13 +138,21 @@ export function Scene(props) {
       if (document.querySelector('.veil')) {
         path = []
         done = null
+        if (!home && m === 0 && y < 148) {
+          x = 200
+          y = 182
+        }
         if (canvas.dataset.painted) return
       }
       if (path.length) {
-        ;[x, y] = path.shift()
-        if (!path.length && done) done()
+        ;[x, y] = path.shift()!
+        if (!path.length && done) {
+          const cb = done
+          done = null
+          cb()
+        }
       }
-      paint(canvas, m, p.pet, x, y, p.low ? 0 : time, path.length, p.help, p.party, home)
+      paint(m, p.pet, x, y, p.low ? 0 : time, path.length, p.help, p.party, home)
       canvas.dataset.painted = '1'
     }
     delete canvas.dataset.painted
@@ -120,6 +161,8 @@ export function Scene(props) {
     loop(0)
     return () => {
       window.removeEventListener('keydown', key)
+      canvas.onpointerdown = null
+      window.clearTimeout(moveTimer)
       cancelAnimationFrame(frame)
     }
   }, [props.m, props.home])
@@ -134,21 +177,37 @@ export function Scene(props) {
     />
   )
 }
-export function Book({ found, record, start, close, album = false }) {
-  let [q, Q] = React.useState(''),
-    [cur, C] = React.useState(start)
-  let [marks, mark] = React.useState(() => readStore('marks', {}))
+function initials(word: string) {
+  return Array.from(
+    word,
+    (ch) =>
+      'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((ch.charCodeAt(0) - 44032) / 588)] ?? ch,
+  ).join('')
+}
+export function Book({
+  found,
+  record,
+  start,
+  close,
+  album = false,
+}: {
+  found: Record<string, boolean>
+  record: (index: number) => void
+  start: number
+  close: () => void
+  album?: boolean
+}) {
+  let [q, setQuery] = React.useState(''),
+    [cur, setCurrent] = React.useState(start)
+  let [marks, mark] = React.useState(() => readStore<Record<string, boolean>>('marks', {}))
+  const [failed, setFailed] = React.useState(false)
   let term = q.trim()
   let list = rows
     .map((r, i) => i)
     .filter(
       (i) =>
         (!album || found[i]) &&
-        (!term ||
-          rows[i][0].includes(term) ||
-          'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[
-            Math.floor((rows[i][0].charCodeAt(0) - 44032) / 588)
-          ] === term),
+        (!term || rows[i][0].includes(term) || initials(rows[i][0]).startsWith(term)),
     )
     .sort(
       (a, b) =>
@@ -165,7 +224,7 @@ export function Book({ found, record, start, close, album = false }) {
       </h2>
       <div className="letters">
         {'ㄱㄴㄷㄹㅁㅂㅅㅆㅇㅈㅊㅋㅌㅍㅎ'.split('').map((s) => (
-          <button key={s} aria-pressed={q === s} onClick={() => Q(q === s ? '' : s)}>
+          <button key={s} aria-pressed={q === s} onClick={() => setQuery(q === s ? '' : s)}>
             {s}
           </button>
         ))}
@@ -177,7 +236,7 @@ export function Book({ found, record, start, close, album = false }) {
             aria-label="낱말 찾기"
             placeholder="낱말 찾기"
             value={q}
-            onChange={(e) => Q(e.target.value)}
+            onChange={(e) => setQuery(e.target.value)}
           />
           <div className="list">
             {list.map((i) => (
@@ -185,7 +244,7 @@ export function Book({ found, record, start, close, album = false }) {
                 key={i}
                 aria-pressed={i === cur}
                 onClick={() => {
-                  C(i)
+                  setCurrent(i)
                   record(i)
                 }}
               >
@@ -208,13 +267,19 @@ export function Book({ found, record, start, close, album = false }) {
                 aria-pressed={!!marks[cur]}
                 onClick={() => {
                   let a = { ...marks, [cur]: !marks[cur] }
-                  mark(a)
-                  localStorage.marks = JSON.stringify(a)
+                  try {
+                    localStorage.setItem('marks', JSON.stringify(a))
+                    mark(a)
+                    setFailed(false)
+                  } catch {
+                    setFailed(true)
+                  }
                 }}
               >
                 <Bookmark />
                 {marks[cur] ? '책갈피 해제' : '책갈피'}
               </button>
+              {failed && <p role="alert">책갈피를 저장하지 못했어요.</p>}
               <p>{r[1]}</p>
               <hr />
               <small>예문</small> {r[2]}

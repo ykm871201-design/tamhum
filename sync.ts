@@ -1,53 +1,114 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously } from 'firebase/auth'
-import { getDatabase, ref, onValue, update, set, get, onDisconnect } from 'firebase/database'
-const config = JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG || 'null')
-export const live = !!config
-const app = config && initializeApp(config),
-  auth = app && getAuth(app),
-  db = app && getDatabase(app)
-export async function login(teacher) {
-  if (!live) return (sessionStorage.demoId ||= crypto.randomUUID())
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInAnonymously,
+  signOut,
+} from 'firebase/auth'
+import {
+  getDatabase,
+  ref,
+  onValue,
+  update,
+  set,
+  get,
+  onDisconnect,
+  runTransaction,
+} from 'firebase/database'
+import { validRoom, forgetRoom, recentRoom } from './logic'
+const raw = import.meta.env.VITE_FIREBASE_CONFIG
+function connect() {
+  if (!raw) return null
+  try {
+    const config = JSON.parse(raw)
+    if (!config?.apiKey || !config.projectId || !config.databaseURL || !config.authDomain)
+      return null
+    const app = initializeApp(config)
+    return { auth: getAuth(app), db: getDatabase(app) }
+  } catch {
+    return null
+  }
+}
+const client = connect()
+export const live = !!client
+export const configError = !!raw && raw.trim() !== 'null' && !live
+let offset = 0
+export function getServerNow() {
+  return Date.now() + offset
+}
+export async function logout() {
+  if (client) await signOut(client.auth)
+  forgetRoom(recentRoom())
+}
+export async function login(teacher: boolean) {
+  if (configError) throw Error('Invalid configuration')
+  if (!client) return (sessionStorage.demoId ||= crypto.randomUUID())
+  const { auth } = client
   await auth.authStateReady()
   if (teacher && (!auth.currentUser || auth.currentUser.isAnonymous))
     await signInWithPopup(auth, new GoogleAuthProvider())
   if (!auth.currentUser) await signInAnonymously(auth)
+  if (!auth.currentUser) throw Error('Login failed')
   if (!teacher && !auth.currentUser.isAnonymous) throw Error('Use a separate student profile')
   return auth.currentUser.uid
 }
-function local(code) {
-  return JSON.parse(localStorage['room' + code] || 'null')
+function local(code: string) {
+  try {
+    const room: unknown = JSON.parse(localStorage.getItem('room' + code) ?? 'null')
+    if (room === null || validRoom(room)) return room
+  } catch {
+    /* Never replace corrupt data with an empty room. */
+  }
+  throw Error('Invalid demo room')
 }
-export async function read(code) {
-  return live ? (await get(ref(db, 'rooms/' + code))).val() : local(code)
+export async function read(code: string): Promise<unknown> {
+  return client ? (await get(ref(client.db, 'rooms/' + code))).val() : local(code)
 }
 // Before admission a student may read only their own player record.
 export async function joinRoom(code: string, uid: string, name: string, pet: number) {
   const path = 'players/' + uid
   const demo = live ? null : local(code)
   if (!live && (!demo || demo.owner === uid || demo.blocked?.[uid])) throw Error('Room unavailable')
-  const player = live
-    ? (await get(ref(db, 'rooms/' + code + '/' + path))).val()
-    : demo.players?.[uid]
+  const player = client
+    ? (await get(ref(client.db, 'rooms/' + code + '/' + path))).val()
+    : demo?.players?.[uid]
   if (player) return write(code, path, { online: true })
   if (!name || demo?.locked) throw Error('Admission denied')
   return write(code, path, { name, pet, step: 0, online: true }, true)
 }
-export async function write(code, path, data, replace = false) {
-  if (live)
-    return (replace ? set : update)(ref(db, 'rooms/' + code + (path ? '/' + path : '')), data)
+export async function write(
+  code: string,
+  path: string,
+  data: Record<string, unknown> | null,
+  replace = false,
+) {
+  if (client) {
+    const target = ref(client.db, 'rooms/' + code + (path ? '/' + path : ''))
+    if (replace) return set(target, data)
+    if (!data) throw Error('Missing update')
+    return update(target, data)
+  }
   const obj = local(code)
+  if (path.startsWith('players/') && !replace && !obj?.players?.[path.split('/')[1]])
+    throw Error('Participant removed')
   if (!obj && !(replace && !path)) throw Error('Room closed')
-  const result = replace && !path ? data : obj
+  const result: Record<string, unknown> | null = replace && !path ? data : obj && { ...obj }
   if (path || !replace) {
-    const changes = replace
+    if (!result || !data) throw Error('Invalid update')
+    const changes: [string, unknown][] = replace
       ? [[path, data]]
       : Object.entries(data).map(([field, value]) => [path ? path + '/' + field : field, value])
     for (const [key, value] of changes) {
       const bits = String(key).split('/'),
-        field = bits.pop()
+        field = bits.pop()!
       let node = result
-      for (const bit of bits) node = node[bit] ??= {}
+      for (const bit of bits) {
+        if (['__proto__', 'constructor', 'prototype'].includes(bit)) throw Error('Invalid path')
+        const child = (node[bit] ??= {})
+        if (typeof child !== 'object' || child === null) throw Error('Invalid path')
+        node = child as Record<string, unknown>
+      }
       if (value === null) delete node[field]
       else node[field] = value
     }
@@ -56,8 +117,14 @@ export async function write(code, path, data, replace = false) {
   else localStorage.setItem('room' + code, JSON.stringify(result))
   window.dispatchEvent(new StorageEvent('storage', { key: 'room' + code }))
 }
-export function watch(code, id, teacher, fn, fail) {
-  if (!live) {
+export function watch(
+  code: string,
+  id: string,
+  teacher: boolean,
+  fn: (room: unknown) => void,
+  fail: () => void,
+) {
+  if (!client) {
     let f = (e?: StorageEvent) => {
       if (!e?.key || e.key === 'room' + code) {
         try {
@@ -71,6 +138,10 @@ export function watch(code, id, teacher, fn, fail) {
     f()
     return () => window.removeEventListener('storage', f)
   }
+  const { db } = client
+  const stopOffset = onValue(ref(db, '.info/serverTimeOffset'), (s) => {
+    offset = Number(s.val()) || 0
+  })
   let stop = onValue(
     ref(db, 'rooms/' + code),
     (s) => fn(s.val()),
@@ -93,7 +164,31 @@ export function watch(code, id, teacher, fn, fail) {
         }
       })
   return () => {
+    stopOffset()
     stop()
     off()
   }
+}
+export async function advance(code: string, id: string, step: number) {
+  if (!client) {
+    if (local(code)?.players?.[id]?.step !== step - 1) return false
+    await write(code, 'players/' + id, { step })
+    return true
+  }
+  // Keep the success dialog visible until the server accepts the next step.
+  const result = await runTransaction(
+    ref(client.db, 'rooms/' + code + '/players/' + id + '/step'),
+    (current) => (current === step - 1 ? step : undefined),
+    { applyLocally: false },
+  )
+  return result.committed
+}
+export async function removeRoom(code: string, owner: string) {
+  if (!client) return write(code, '', null, true)
+  const result = await runTransaction(
+    ref(client.db, 'rooms/' + code),
+    (current) => (current?.owner === owner ? null : undefined),
+    { applyLocally: false },
+  )
+  if (!result.committed) throw Error('Room changed')
 }
