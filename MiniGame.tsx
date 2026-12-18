@@ -42,10 +42,13 @@ export function MiniGame(props: Props) {
   const seed = room.plan?.seed ?? 1
   const [note, setNote] = useState(meta.guide)
   const [clearedWord, setClearedWord] = useState<number | null>(null)
+  const [pendingWord, setPendingWord] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [combo, setCombo] = useState(0)
   const lockRef = useRef(false)
+  const frozenRef = useRef(frozen)
+  frozenRef.current = frozen
   const winRef = useRef(props.win)
   winRef.current = props.win
 
@@ -66,6 +69,7 @@ export function MiniGame(props: Props) {
   useEffect(() => {
     lockRef.current = false
     setClearedWord(null)
+    setPendingWord(null)
     setSaving(false)
     setFailed(false)
     setNote(meta.guide)
@@ -77,23 +81,38 @@ export function MiniGame(props: Props) {
 
   async function commit(rawWordId: number) {
     if (lockRef.current) return
-    lockRef.current = true
     setClearedWord(rawWordId)
+    if (frozenRef.current) {
+      setPendingWord(rawWordId)
+      return
+    }
+    setPendingWord(null)
+    lockRef.current = true
     setSaving(true)
     setFailed(false)
     try {
       const ok = await winRef.current(rawWordId)
       if (!ok) {
-        setFailed(true)
+        if (frozenRef.current) setPendingWord(rawWordId)
+        else setFailed(true)
         lockRef.current = false
       }
     } catch {
-      setFailed(true)
+      if (frozenRef.current) setPendingWord(rawWordId)
+      else setFailed(true)
       lockRef.current = false
     } finally {
       setSaving(false)
     }
   }
+
+  useEffect(() => {
+    if (!frozen && pendingWord !== null && !lockRef.current) {
+      const word = pendingWord
+      setPendingWord(null)
+      void commit(word)
+    }
+  }, [frozen, pendingWord])
 
   const puzzleData = useMemo(() => {
     if (kind === 'memory') return { kind, data: buildMemory(id, round, seed, uid) } as const
@@ -195,7 +214,9 @@ export function MiniGame(props: Props) {
 
       <div className="mg-bar">
         <div className="riddle" role="status">
-          {failed && clearedWord !== null ? (
+          {frozen && clearedWord !== null ? (
+            '선생님이 잠시 멈췄어요. 계속하기를 누르면 이어서 저장돼요.'
+          ) : failed && clearedWord !== null ? (
             <button onClick={() => void commit(clearedWord)}>저장 실패 · 다시 저장</button>
           ) : saving ? (
             '잘했어! 다음 라운드를 준비하고 있어요…'
@@ -282,7 +303,14 @@ function MemoryStage({
   flipRef.current = flip
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
+      if (
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector('dialog[open]') ||
+        (e.target as Element | null)?.closest('input, select, textarea')
+      )
         return
       if (/^[1-8]$/.test(e.key) && Number(e.key) <= puzzle.cards.length)
         flipRef.current(Number(e.key) - 1)
@@ -349,6 +377,9 @@ function BlocksStage({
   const [mistakes, setMistakes] = useState(0)
   const [shakeId, setShakeId] = useState<number | null>(null)
   const [done, setDone] = useState(false)
+  const timerRef = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
 
   function pickTile(tile: { id: number; ch: string }) {
     if (locked || done || usedIds.includes(tile.id)) return
@@ -363,7 +394,7 @@ function BlocksStage({
         onCombo((c) => c + 1)
         chime(880, 0.25)
         onFeedback(`정답! ‘${puzzle.word}’ — ${puzzle.example}`)
-        window.setTimeout(() => onComplete(puzzle.wordId), 520)
+        timerRef.current = window.setTimeout(() => onComplete(puzzle.wordId), 520)
       } else {
         onFeedback(`${next.length}/${puzzle.letters.length} 글자를 맞혔어!`)
       }
@@ -385,7 +416,14 @@ function BlocksStage({
   pickRef.current = pickTile
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
+      if (
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector('dialog[open]') ||
+        (e.target as Element | null)?.closest('input, select, textarea')
+      )
         return
       if (/^[1-9]$/.test(e.key) && Number(e.key) <= puzzle.pool.length)
         pickRef.current(puzzle.pool[Number(e.key) - 1])
@@ -432,6 +470,24 @@ function BlocksStage({
   )
 }
 
+function roundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radius: number,
+) {
+  const r = Math.min(radius, w / 2, h / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
+
 /* 3. 윤슬 낚시터 / 별똥별 잡기 (Canvas Timing Catch) */
 function CatchStage({
   id,
@@ -454,16 +510,24 @@ function CatchStage({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const positionsRef = useRef<number[]>([80, 240, 400])
+  const timerRef = useRef<number | undefined>(undefined)
   const [done, setDone] = useState(false)
   const [hitIdx, setHitIdx] = useState<number | null>(null)
   const lockedRef = useRef(locked || done)
   lockedRef.current = locked || done
 
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
+
+  useEffect(() => {
+    if (low) onFeedback('절전 모드에서는 번호(1~3)나 아래 낱말 버튼을 눌러 골라 봐!')
+  }, [low, onFeedback])
+
+  const captureHalf = 76
+
   function attemptCatch(index?: number) {
     if (lockedRef.current) return
     let picked = index
     if (picked === undefined) {
-      // Find option closest to the center capture ring (x = 240)
       let best = 0,
         bestDist = Infinity
       positionsRef.current.forEach((x, i) => {
@@ -473,7 +537,7 @@ function CatchStage({
           best = i
         }
       })
-      if (bestDist > 92) {
+      if (bestDist > captureHalf) {
         chime(230, 0.14)
         onFeedback('낱말이 중앙 황금 원 안에 들어올 때 눌러 봐!')
         return
@@ -487,7 +551,7 @@ function CatchStage({
       onCombo((c) => c + 1)
       chime(880, 0.25)
       onFeedback(`대단해! ‘${opt.word}’을(를) 잡았어!`)
-      window.setTimeout(() => onComplete(puzzle.targetId), low ? 220 : 520)
+      timerRef.current = window.setTimeout(() => onComplete(puzzle.targetId), low ? 220 : 520)
     } else {
       onCombo(0)
       chime(190, 0.18)
@@ -533,16 +597,17 @@ function CatchStage({
       ctx!.save()
       ctx!.scale(2, 2)
 
-      // Center aiming reticle
-      ctx!.strokeStyle = '#ffdf6b'
-      ctx!.lineWidth = 3
-      ctx!.setLineDash([6, 4])
-      ctx!.beginPath()
-      ctx!.roundRect(184, 20, 112, 160, 18)
-      ctx!.stroke()
-      ctx!.setLineDash([])
-      ctx!.fillStyle = '#fff5b822'
-      ctx!.fill()
+      // Center aiming reticle aligned with captureHalf
+      if (!low) {
+        ctx!.strokeStyle = '#ffdf6b'
+        ctx!.lineWidth = 3
+        ctx!.setLineDash([6, 4])
+        roundedRectPath(ctx!, 240 - captureHalf, 20, captureHalf * 2, 160, 18)
+        ctx!.stroke()
+        ctx!.setLineDash([])
+        ctx!.fillStyle = '#fff5b822'
+        ctx!.fill()
+      }
 
       const colors =
         puzzle.theme === 'star'
@@ -554,7 +619,7 @@ function CatchStage({
         const x = low ? starts[i] : ((((rawX + 60) % 600) + 600) % 600) - 60
         positionsRef.current[i] = x
         const y = laneY[i] + (low ? 0 : Math.sin(elapsed * 3.5 + i * 2) * 4)
-        const inZone = Math.abs(x - 240) <= 68
+        const inZone = Math.abs(x - 240) <= captureHalf
 
         ctx!.save()
         ctx!.translate(Math.round(x), Math.round(y))
@@ -583,12 +648,10 @@ function CatchStage({
           ctx!.fillStyle = '#ffffff44'
           ctx!.fillRect(-52, -4, 40, 8)
           ctx!.fillStyle = '#2d1e38'
-          ctx!.beginPath()
-          ctx!.roundRect(-42, -16, 84, 32, 16)
+          roundedRectPath(ctx!, -42, -16, 84, 32, 16)
           ctx!.fill()
           ctx!.fillStyle = colors[i]
-          ctx!.beginPath()
-          ctx!.roundRect(-39, -13, 78, 26, 13)
+          roundedRectPath(ctx!, -39, -13, 78, 26, 13)
           ctx!.fill()
         }
         if (inZone && !low) {
@@ -613,16 +676,19 @@ function CatchStage({
     function onKey(e: KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
         return
+      const target = e.target as Element | null
       if (e.key === ' ' || e.key === 'Enter') {
+        if (low || target?.closest('button, a, input, select, textarea')) return
         e.preventDefault()
         catchRef.current()
       } else if (/^[123]$/.test(e.key)) {
+        if (target?.closest('input, select, textarea')) return
         catchRef.current(Number(e.key) - 1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [low])
 
   function clickCanvas(e: React.PointerEvent<HTMLCanvasElement>) {
     const b = e.currentTarget.getBoundingClientRect()
@@ -633,7 +699,8 @@ function CatchStage({
     positionsRef.current.forEach((x, i) => {
       if (Math.abs(u - x) < 52 && Math.abs(v - laneY[i]) < 24) direct = i
     })
-    attemptCatch(direct >= 0 ? direct : undefined)
+    if (direct >= 0) attemptCatch(direct)
+    else if (!low) attemptCatch()
   }
 
   return (
@@ -651,14 +718,16 @@ function CatchStage({
         />
       </div>
       <div className="catch-controls">
-        <button
-          type="button"
-          className="primary catch-btn"
-          disabled={locked || done}
-          onClick={() => attemptCatch()}
-        >
-          {puzzle.theme === 'star' ? '별똥별 잡기! (Space)' : '지금 낚기! (Space)'}
-        </button>
+        {!low && (
+          <button
+            type="button"
+            className="primary catch-btn"
+            disabled={locked || done}
+            onClick={() => attemptCatch()}
+          >
+            {puzzle.theme === 'star' ? '별똥별 잡기! (Space)' : '지금 낚기! (Space)'}
+          </button>
+        )}
         {puzzle.options.map((opt, i) => (
           <button
             key={opt.wordId}
@@ -695,7 +764,10 @@ function SortStage({
   const [shake, setShake] = useState(0)
   const [done, setDone] = useState(false)
   const dragX = useRef<number | null>(null)
+  const timerRef = useRef<number | undefined>(undefined)
   const item = puzzle.items[Math.min(index, puzzle.items.length - 1)]
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
 
   function classify(side: 0 | 1) {
     if (locked || done) return
@@ -706,7 +778,7 @@ function SortStage({
       if (next >= puzzle.items.length) {
         setDone(true)
         onFeedback(`모두 정확하게 분류했어! (${puzzle.items.length}/${puzzle.items.length})`)
-        window.setTimeout(() => onComplete(puzzle.rewardWordId), 460)
+        timerRef.current = window.setTimeout(() => onComplete(puzzle.rewardWordId), 460)
       } else {
         setIndex(next)
         onFeedback(`정답! ‘${item.word}’ 분류 완료 (${next}/${puzzle.items.length})`)
@@ -723,7 +795,14 @@ function SortStage({
   classifyRef.current = classify
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
+      if (
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector('dialog[open]') ||
+        (e.target as Element | null)?.closest('input, select, textarea')
+      )
         return
       if (e.key === 'ArrowLeft' || e.key === '1') {
         e.preventDefault()
@@ -806,6 +885,9 @@ function ShelfStage({
   const [placed, setPlaced] = useState<number[]>([])
   const [shakeId, setShakeId] = useState<number | null>(null)
   const [done, setDone] = useState(false)
+  const timerRef = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), [])
 
   function pickBook(wordId: number) {
     if (locked || done || placed.includes(wordId)) return
@@ -820,7 +902,7 @@ function ShelfStage({
         setDone(true)
         chime(880, 0.25)
         onFeedback('완벽한 가나다순이야! 책장이 반짝반짝해졌어!')
-        window.setTimeout(() => onComplete(puzzle.rewardWordId), 520)
+        timerRef.current = window.setTimeout(() => onComplete(puzzle.rewardWordId), 520)
       } else {
         onFeedback(`${next.length}번째 책을 꽂았어! 다음 가나다순 책을 골라 봐.`)
       }
@@ -840,7 +922,14 @@ function ShelfStage({
   pickRef.current = pickBook
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]'))
+      if (
+        e.repeat ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector('dialog[open]') ||
+        (e.target as Element | null)?.closest('input, select, textarea')
+      )
         return
       if (/^[1-4]$/.test(e.key) && Number(e.key) <= puzzle.books.length)
         pickRef.current(puzzle.books[Number(e.key) - 1].wordId)
