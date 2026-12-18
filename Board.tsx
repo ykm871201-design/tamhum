@@ -35,6 +35,7 @@ export function Board({ r, code }: { r: Room; code: string }) {
   let link = base + '?room=' + code,
     players = Object.entries(r.players ?? {}),
     size = players.length,
+    blockedCount = Object.values(r.blocked ?? {}).filter(Boolean).length,
     groups = r.groups || 0,
     left = clock(r, n),
     course = route(r),
@@ -148,6 +149,17 @@ export function Board({ r, code }: { r: Room; code: string }) {
           <button onClick={() => set({ locked: !r.locked })}>
             {r.locked ? '입장 허용' : '입장 잠금'}
           </button>
+          {blockedCount > 0 && (
+            <button
+              onClick={() =>
+                ask(`내보낸 대원 ${blockedCount}명의 차단을 모두 해제할까요?`, () =>
+                  set({ blocked: null }),
+                )
+              }
+            >
+              내보낸 대원 {blockedCount}명 · 차단 해제
+            </button>
+          )}
           {r.status === 'wait' ? (
             <button
               className="primary"
@@ -177,6 +189,9 @@ export function Board({ r, code }: { r: Room; code: string }) {
                       message: '',
                       hint: -1,
                       question: 0,
+                      ...(r.plan
+                        ? { 'plan/seed': crypto.getRandomValues(new Uint32Array(1))[0] }
+                        : {}),
                       ...Object.assign({}, ...players.map(([id]) => resetProgress(id))),
                     }),
                   )
