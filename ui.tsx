@@ -119,6 +119,10 @@ export function Home({
             <li>
               별 버튼에서 펫과 장비를 골라 봐. 마지막에는 안개 마법사의 보호막 다섯 개를 풀어 줘!
             </li>
+            <li>
+              미니게임 풀 모험에서는 기억의 석판, 글자 조립, 낚시·별똥별 잡기, 낱말 분류, 가나다
+              책꽂이까지 5가지 미니게임을 즐길 수 있어!
+            </li>
           </ol>
           <button className="primary" onClick={() => setHelp(false)}>
             알겠어!

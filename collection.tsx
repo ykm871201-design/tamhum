@@ -91,7 +91,9 @@ export function Collection({ p, save, close }: { p: Player; save: Save; close: (
           '초보 탐험가',
           (r.pet0 || r.pet1) && '몬스터와 친구가 된 용사',
           (r.gear0 || r.gear3) && '정확한 배달부',
+          Object.keys(p.wins ?? {}).length >= 15 && '미니게임 달인',
           count >= 3 && '낱말 수집가',
+          count >= 30 && '낱말 백과사전',
           r.pet2 && '황금사전의 수호자',
         ]
           .filter(Boolean)

@@ -1584,3 +1584,520 @@ td {
     padding-bottom: 1em;
   }
 }
+
+
+/* 5 Mini-Games Styling */
+.minigame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: linear-gradient(160deg, #332352, #23193b);
+  background-size: cover;
+  background-position: center;
+  font-size: clamp(16px, min(1.9vw, 3dvh), 26px);
+  overflow: hidden;
+}
+.mg-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  padding: 0.35em 1em;
+  background: #3d2854ee;
+  color: #fff6cd;
+  border-bottom: 3px solid #1d152e;
+  flex: none;
+}
+.mg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: #ffdf70;
+}
+.mg-combo {
+  background: linear-gradient(#ffe566, #ff9924);
+  color: #3d1d2a;
+  padding: 0.1em 0.65em;
+  border-radius: 999px;
+  border: 2px solid #412137;
+  animation: unlock 0.3s ease-out;
+}
+.mg-progress .gauge i.done {
+  background: linear-gradient(#9ef578, #36b566);
+}
+.mg-progress .gauge i.now {
+  background: linear-gradient(#fff180, #ffae2b);
+}
+.mg-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.65em 1em;
+  overflow: auto;
+}
+.mg-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.38em 0.9em 0.5em;
+  background: linear-gradient(#5c3f6e, #332145);
+  border-top: 3px solid #231632;
+}
+.mg-bar .riddle {
+  flex: 1;
+  margin: 0;
+  min-height: 0;
+}
+.mg-tools {
+  display: flex;
+  gap: 0.3em;
+  flex: none;
+}
+.mg-tools button {
+  margin: 0;
+  padding: 0.32em 0.65em;
+  font-size: 0.88em;
+}
+
+/* 1. Memory Cards */
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65em;
+  width: min(44em, 96%);
+}
+.memory-grid.pairs-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(50em, 98%);
+}
+.mem-card {
+  position: relative;
+  min-height: clamp(86px, 19dvh, 165px);
+  display: grid;
+  place-items: center;
+  padding: 0.65em 0.5em;
+  margin: 0;
+  border: 4px solid #331f3d;
+  border-radius: 0.8em;
+  background: linear-gradient(#614585, #412c63);
+  color: #ffe694;
+  box-shadow:
+    inset 0 3px #8b68b3,
+    inset 0 -5px #2a1a45,
+    0 5px #1d132e;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.mem-card small {
+  position: absolute;
+  top: 0.3em;
+  left: 0.45em;
+  font-size: 0.72em;
+  opacity: 0.8;
+}
+.mem-card.flipped {
+  background: linear-gradient(#fffdf2, #ffebb6);
+  color: var(--ink);
+  box-shadow:
+    inset 0 3px #fff,
+    inset 0 -5px #e6ad63,
+    0 5px #2d1b36;
+}
+.mem-card.matched {
+  background: linear-gradient(#e7ffc7, #9de37a);
+  border-color: #216143;
+  box-shadow:
+    inset 0 3px #f6ffea,
+    inset 0 -4px #55ad4f,
+    0 3px #1b4534;
+  opacity: 1;
+  filter: none;
+}
+.mem-back {
+  font-size: 2.2em;
+  text-shadow: 0 3px #24163d;
+}
+.mem-word {
+  font-size: 1.35em;
+  color: #7d251b;
+}
+.mem-clue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+  font-size: 0.82em;
+  line-height: 1.28;
+}
+.mem-clue canvas {
+  width: 2.8em;
+  height: 2.8em;
+}
+
+/* 2. Syllable Blocks */
+.blocks-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+  width: min(38em, 96%);
+}
+.blocks-clue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  width: 100%;
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  border-radius: 0.9em;
+  padding: 0.7em 1em;
+  box-shadow:
+    inset 0 -4px #eab367,
+    0 5px #221632;
+}
+.blocks-clue canvas {
+  width: 3.6em;
+  height: 3.6em;
+  flex: none;
+}
+.blocks-clue p {
+  margin: 0;
+  font-size: 1.15em;
+}
+.hint-pill {
+  display: inline-block;
+  margin-top: 0.35em;
+  background: #ffe06b;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.85em;
+  color: #8c2f1d;
+}
+.blocks-slots {
+  display: flex;
+  gap: 0.5em;
+  justify-content: center;
+}
+.blocks-slots .slot {
+  display: grid;
+  place-items: center;
+  width: 2.6em;
+  height: 2.6em;
+  font-size: 1.4em;
+  border-radius: 0.45em;
+  border: 4px dashed #ffd970;
+  background: #2b1d45cc;
+  color: #ffe285;
+}
+.blocks-slots .slot.next {
+  border-style: solid;
+  box-shadow: 0 0 0.7em #ffdf5e88;
+}
+.blocks-slots .slot.filled {
+  border-style: solid;
+  border-color: var(--ink);
+  background: linear-gradient(#fff28f, #ffbe3b);
+  color: var(--ink);
+  animation: unlock 0.25s ease-out;
+}
+.blocks-pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+}
+.blocks-pool .tile {
+  position: relative;
+  width: 3.1em;
+  height: 3.1em;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.25em;
+}
+.blocks-pool .tile small {
+  position: absolute;
+  top: 0.15em;
+  left: 0.3em;
+  font-size: 0.55em;
+  color: #8c4d27;
+}
+.blocks-pool .tile.used {
+  opacity: 0.25;
+  transform: scale(0.88);
+}
+
+/* 3. Timing Catch (Fishing / Shooting Stars) */
+.catch-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55em;
+  width: min(44em, 98%);
+  height: 100%;
+  justify-content: center;
+}
+.catch-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  width: 100%;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 0.75em;
+  padding: 0.45em 0.9em;
+  box-shadow: inset 0 -3px #eab367;
+  font-size: 1.08em;
+}
+.catch-arena {
+  width: min(100%, 42em);
+  aspect-ratio: 480 / 200;
+  max-height: 44dvh;
+  border: 4px solid var(--ink);
+  border-radius: 0.8em;
+  overflow: hidden;
+  box-shadow: 0 6px #1c122d;
+}
+.catch-arena canvas {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.catch-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4em;
+}
+.catch-controls button {
+  margin: 0;
+}
+
+/* 4. Category Sort */
+.sort-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+  width: min(44em, 96%);
+}
+.sort-count {
+  background: #3d2854dd;
+  color: #ffdf72;
+  padding: 0.25em 1em;
+  border-radius: 999px;
+  border: 2px solid #ffd46b55;
+}
+.sort-arena {
+  display: grid;
+  grid-template-columns: 1fr minmax(9em, 1.15fr) 1fr;
+  align-items: stretch;
+  gap: 0.8em;
+  width: 100%;
+}
+.sort-bin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-height: 7.5em;
+  margin: 0;
+  padding: 0.8em;
+  border-width: 4px;
+}
+.sort-bin.left {
+  background: linear-gradient(#ccf4ff, #77cef2);
+  box-shadow:
+    inset 0 4px #e8fbff,
+    inset 0 -5px #3d98c9,
+    0 5px #1f2b42;
+}
+.sort-bin.right {
+  background: linear-gradient(#ffe6be, #f2ae6b);
+  box-shadow:
+    inset 0 4px #fff5e3,
+    inset 0 -5px #c7763a,
+    0 5px #382124;
+}
+.sort-bin strong {
+  font-size: 1.2em;
+}
+.sort-bin small {
+  font-size: 0.78em;
+  opacity: 0.8;
+}
+.sort-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  padding: 1.1em 0.8em;
+  background: linear-gradient(#fffdf4, #ffefc2);
+  border: 4px solid var(--ink);
+  border-radius: 1em;
+  box-shadow:
+    inset 0 0 0 4px #eab362,
+    0 7px #1f1433;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.sort-card strong {
+  font-size: 1.85em;
+  color: #8b281c;
+}
+.sort-card small {
+  font-size: 0.76em;
+  color: #6b4b5c;
+}
+
+/* 5. Dictionary Alphabetical Shelf */
+.shelf-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  width: min(44em, 96%);
+}
+.ganada-strip {
+  background: #3d2854ee;
+  color: #ffea9c;
+  letter-spacing: 0.16em;
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  border: 2px solid #ffd86d66;
+  font-size: 0.9em;
+}
+.bookshelf {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55em;
+  width: 100%;
+  background: linear-gradient(#6e3d2d, #4c2720);
+  border: 5px solid #2e1718;
+  border-radius: 0.85em;
+  padding: 0.75em;
+  box-shadow:
+    inset 0 -8px #331917,
+    0 6px #1d1129;
+}
+.shelf-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 5.2em;
+  border-radius: 0.55em;
+  border: 3px dashed #f0c27d88;
+  background: #2e1819aa;
+  color: #ffe39c;
+  padding: 0.4em;
+}
+.shelf-slot.next {
+  border-style: solid;
+  border-color: #ffe06b;
+  box-shadow: 0 0 0.6em #ffdd5977;
+}
+.shelf-slot.filled {
+  border-style: solid;
+  border-color: #2f1a24;
+  color: #fffef5;
+  text-shadow: 0 2px #2b1824;
+  box-shadow:
+    inset 0 4px #ffffff44,
+    inset 0 -4px #00000033;
+  animation: unlock 0.25s ease-out;
+}
+.shelf-slot small {
+  font-size: 0.72em;
+  opacity: 0.88;
+}
+.shelf-slot strong {
+  font-size: 1.15em;
+}
+.book-pile {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55em;
+  width: 100%;
+}
+.shelf-book {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.5em;
+  margin: 0;
+  color: #fffef6;
+  text-shadow: 0 2px #2b1824;
+  background: var(--book, #4b7ec4);
+  box-shadow:
+    inset 0 4px #ffffff44,
+    inset 0 -5px #00000038,
+    0 4px #281628;
+}
+.shelf-book small {
+  position: absolute;
+  top: 0.22em;
+  left: 0.4em;
+  font-size: 0.72em;
+}
+.shelf-book strong {
+  font-size: 1.12em;
+}
+.shelf-book.placed {
+  opacity: 0.22;
+  transform: scale(0.9);
+}
+
+/* Teacher Board Mini-Game Stage Accent */
+.regions section:is(
+    [data-area='15'],
+    [data-area='16'],
+    [data-area='17'],
+    [data-area='18'],
+    [data-area='19'],
+    [data-area='20'],
+    [data-area='21'],
+    [data-area='22'],
+    [data-area='23'],
+    [data-area='24']
+  )
+  strong {
+  background: #b9f3d3;
+}
+
+@media (max-width: 700px) {
+  .memory-grid,
+  .memory-grid.pairs-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sort-arena {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sort-card {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .bookshelf,
+  .book-pile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mg-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mg-tools {
+    justify-content: center;
+  }
+}

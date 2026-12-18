@@ -10,7 +10,7 @@ import { Check } from 'lucide-react'
 import { tone } from './audio'
 import { Board } from './Board'
 import { Game } from './Game'
-import { makePlan, gameModes, events, stageNames, route } from './journey'
+import { makePlan, gameModes, events, arcadeMinigames, stageNames, route } from './journey'
 import type { Room, Options, Mode } from './types'
 import '@fontsource/jua/korean.css'
 import '@fontsource/jua/latin.css'
@@ -26,7 +26,6 @@ function App() {
     [name, setName] = useState(''),
     [err, setError] = useState(''),
     [busy, setBusy] = useState(false)
-  let [secondHalf, setSecondHalf] = useState(false)
   let [solo, setSolo] = useState(loadSolo),
     [sound, setSound] = useState(true),
     [options, setOptions] = useState<Options>({
@@ -38,16 +37,26 @@ function App() {
     })
   const soloRef = useRef(solo)
   soloRef.current = solo
-  const [adventure, setAdventure] = useState(true)
+  const [soloCourse, setSoloCourse] = useState<'quest' | 'full' | 'minigame' | 'all' | 'part2'>(
+    'quest',
+  )
   const [mode, setMode] = useState<Mode>('quest'),
     [special, setSpecial] = useState(events),
     [boss, setBoss] = useState(true)
   const [battles, setBattles] = useState(3),
-    [deliveries, setDeliveries] = useState(3)
+    [deliveries, setDeliveries] = useState(3),
+    [minigames, setMinigames] = useState(3)
   const [seed] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0])
-  const arcade = mode === 'battle' || mode === 'delivery'
-  const levels = mode === 'battle' ? [0, 2] : mode === 'delivery' ? [1, 3] : options.levels
-  const plan = makePlan(levels, mode, special, boss, battles, deliveries, seed)
+  const arcade = mode === 'battle' || mode === 'delivery' || mode === 'minigame'
+  const levels =
+    mode === 'battle'
+      ? [0, 2]
+      : mode === 'delivery'
+        ? [1, 3]
+        : mode === 'minigame'
+          ? chapters[0]
+          : options.levels
+  const plan = makePlan(levels, mode, special, boss, battles, deliveries, seed, minigames)
   const [overwrite, setOverwrite] = useState(false)
   function navigate(next: string) {
     if (sound) tone(523)
@@ -91,6 +100,14 @@ function App() {
     setError('')
     try {
       if (screen === 'solo') {
+        const soloPlan =
+          soloCourse === 'quest'
+            ? makePlan(chapters[0])
+            : soloCourse === 'full'
+              ? makePlan(allLevels, 'full', [], true, 3, 3, undefined, 3)
+              : soloCourse === 'minigame'
+                ? makePlan(chapters[0], 'minigame', [], false, 3, 3, undefined, 3)
+                : undefined
         let p = resume
           ? solo
           : {
@@ -99,8 +116,8 @@ function App() {
               step: 0,
               found: {},
               intro: true,
-              secondHalf,
-              ...(adventure ? { plan: makePlan(chapters[0]) } : {}),
+              secondHalf: soloCourse === 'part2',
+              ...(soloPlan ? { plan: soloPlan } : {}),
               easy: options.easy,
             }
         if (!p) return
@@ -129,7 +146,11 @@ function App() {
             {
               ...options,
               plan,
-              levels: levels.length ? levels : Array.from(new Set(plan.order.map((i) => i - 10))),
+              levels: levels.length
+                ? levels
+                : Array.from(
+                    new Set(plan.order.map((i) => (i >= 15 ? i - 15 : i >= 10 ? i - 10 : i))),
+                  ),
               title: options.title.trim(),
               owner: uid,
               status: 'wait',
@@ -163,7 +184,8 @@ function App() {
       setBusy(false)
     }
   }
-  if (screen === 'play' && solo)
+  if (screen === 'play' && solo) {
+    const planAreas = solo.plan ? solo.plan.order.filter((n) => n < 10) : []
     return (
       <Game
         sound={sound}
@@ -171,7 +193,13 @@ function App() {
         p={solo}
         room={{
           plan: solo.plan,
-          levels: solo.plan ? chapters[0] : solo.secondHalf ? chapters[1] : allLevels,
+          levels: solo.plan
+            ? planAreas.length
+              ? planAreas
+              : chapters[0]
+            : solo.secondHalf
+              ? chapters[1]
+              : allLevels,
           status: solo.intro ? 'intro' : 'run',
           easy: solo.easy ?? options.easy,
         }}
@@ -199,6 +227,7 @@ function App() {
         }}
       />
     )
+  }
   if (id && !room)
     return (
       <main className="landing">
@@ -329,7 +358,9 @@ function App() {
                     onChange={(e) => {
                       const nextMode = e.target.value as Mode
                       setMode(nextMode)
-                      if (!options.levels.length) setOptions({ ...options, levels: chapters[0] })
+                      if (nextMode === 'full') setOptions({ ...options, levels: allLevels })
+                      else if (!options.levels.length)
+                        setOptions({ ...options, levels: chapters[0] })
                       if (nextMode === 'quest') {
                         setSpecial(events)
                         setBoss(true)
@@ -345,7 +376,7 @@ function App() {
                 </label>
                 {mode !== 'basic' && (
                   <div className="plan-fields">
-                    {mode !== 'delivery' && (
+                    {mode !== 'delivery' && mode !== 'minigame' && mode !== 'full' && (
                       <label>
                         전투{' '}
                         <select
@@ -361,7 +392,7 @@ function App() {
                         </select>
                       </label>
                     )}
-                    {mode !== 'battle' && (
+                    {mode !== 'battle' && mode !== 'minigame' && mode !== 'full' && (
                       <label>
                         배달{' '}
                         <select
@@ -377,16 +408,34 @@ function App() {
                         </select>
                       </label>
                     )}
+                    {(mode === 'full' || mode === 'minigame' || mode === 'custom') && (
+                      <label>
+                        미니게임{' '}
+                        <select
+                          aria-label="미니게임 라운드 수"
+                          value={minigames}
+                          onChange={(e) => setMinigames(+e.target.value)}
+                        >
+                          {[1, 2, 3, 4, 5, 6].map((n) => (
+                            <option key={n} value={n}>
+                              {n}라운드씩
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     {!arcade && (
                       <>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={!!special.length}
-                            onChange={(e) => setSpecial(e.target.checked ? events : [])}
-                          />{' '}
-                          특별 이벤트
-                        </label>
+                        {mode !== 'full' && (
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={!!special.length}
+                              onChange={(e) => setSpecial(e.target.checked ? events : [])}
+                            />{' '}
+                            특별 이벤트
+                          </label>
+                        )}
                         <label>
                           <input
                             type="checkbox"
@@ -402,7 +451,7 @@ function App() {
                 )}
                 {mode === 'custom' && (
                   <div className="zone-select">
-                    {events.map((n) => (
+                    {[...events, ...arcadeMinigames].map((n) => (
                       <button
                         key={n}
                         aria-pressed={special.includes(n)}
@@ -485,29 +534,32 @@ function App() {
                   <>
                     <div className="courses">
                       <button
-                        aria-pressed={adventure}
-                        onClick={() => {
-                          setAdventure(true)
-                          setSecondHalf(false)
-                        }}
+                        aria-pressed={soloCourse === 'quest'}
+                        onClick={() => setSoloCourse('quest')}
                       >
                         종합 모험 · 10구간
                       </button>
                       <button
-                        aria-pressed={!adventure && !secondHalf}
-                        onClick={() => {
-                          setAdventure(false)
-                          setSecondHalf(false)
-                        }}
+                        aria-pressed={soloCourse === 'full'}
+                        onClick={() => setSoloCourse('full')}
+                      >
+                        미니게임 풀 모험 · 65단계
+                      </button>
+                      <button
+                        aria-pressed={soloCourse === 'minigame'}
+                        onClick={() => setSoloCourse('minigame')}
+                      >
+                        미니게임 아케이드 · 15개
+                      </button>
+                      <button
+                        aria-pressed={soloCourse === 'all'}
+                        onClick={() => setSoloCourse('all')}
                       >
                         전체 탐험 · 30개
                       </button>
                       <button
-                        aria-pressed={secondHalf}
-                        onClick={() => {
-                          setAdventure(false)
-                          setSecondHalf(true)
-                        }}
+                        aria-pressed={soloCourse === 'part2'}
+                        onClick={() => setSoloCourse('part2')}
                       >
                         2부부터 · 15개
                       </button>

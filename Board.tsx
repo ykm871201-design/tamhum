@@ -211,7 +211,9 @@ export function Board({ r, code }: { r: Room; code: string }) {
                   5분 연장
                 </button>
               )}
-              {(r.plan?.mode === 'battle' || r.plan?.mode === 'delivery') && (
+              {(r.plan?.mode === 'battle' ||
+                r.plan?.mode === 'delivery' ||
+                r.plan?.mode === 'minigame') && (
                 <button
                   disabled={!size || r.status !== 'run'}
                   onClick={() =>
@@ -339,7 +341,9 @@ export function Board({ r, code }: { r: Room; code: string }) {
                 </option>
               ))}
           </select>
-          {r.plan?.mode !== 'battle' && r.plan?.mode !== 'delivery' && (
+          {r.plan?.mode !== 'battle' &&
+            r.plan?.mode !== 'delivery' &&
+            r.plan?.mode !== 'minigame' && (
             <select value={r.hint ?? -1} onChange={(e) => set({ hint: +e.target.value })}>
               <option value="-1">힌트 끄기</option>
               {r.levels.flatMap((a) =>
@@ -500,8 +504,8 @@ function StudentState({ player: p, course }: { player: Player; course: ReturnTyp
             current.size}
       </b>
       <br />
-      탐험 {stats.탐험} · 전투 {stats.전투} · 배달 {stats.배달} · 보호막 {stats.보스}/5{' '}
-      {p.rewards?.event14 ? '결전 완료' : ''}
+      탐험 {stats.탐험} · 미니게임 {stats.미니게임} · 전투 {stats.전투} · 배달 {stats.배달} · 보호막{' '}
+      {stats.보스}/5 {p.rewards?.event14 ? '결전 완료' : ''}
       <br />펫 {petsList.filter((_, i) => p.rewards?.['pet' + i]).join(', ') || '없음'}
     </div>
   )

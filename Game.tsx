@@ -1,6 +1,7 @@
 import { Collection, Prize } from './collection'
 import { Encounter } from './Encounter'
-import { route, locate, progress, kind } from './journey'
+import { MiniGame } from './MiniGame'
+import { route, locate, progress, kind, isMiniGame } from './journey'
 import { useState, useEffect, useRef } from 'react'
 import { areas, questions, missions, wordIds, seals } from './data'
 import { Avatar, Book, Scene } from './scene'
@@ -41,7 +42,9 @@ export function Game({
   const course = route(r),
     current = locate(course, p.step),
     completed = p.step >= course.total
-  const inEvent = !completed && current.id >= 10
+  const inMini = !completed && isMiniGame(current.id)
+  const inEvent = !completed && current.id >= 10 && current.id <= 14
+  const inSpecial = inEvent || inMini
   const showPrize = !!r.plan && !!p.prize && p.prize >= 10 && r.status === 'run'
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -59,7 +62,7 @@ export function Game({
     total = r.levels.length * 3,
     step = completed
       ? total
-      : inEvent
+      : inSpecial
         ? 0
         : Math.max(0, r.levels.indexOf(current.id)) * 3 + current.round,
     done = completed,
@@ -70,7 +73,7 @@ export function Game({
   let paused = r.status === 'pause' || (!!r.end && left === 0),
     waiting = r.status === 'wait'
   useEffect(() => {
-    if (!music || waiting || inEvent || showPrize || paused || r.mute || done || r.status === 'end')
+    if (!music || waiting || inSpecial || showPrize || paused || r.mute || done || r.status === 'end')
       return
     let i = 0,
       t = setInterval(
@@ -78,7 +81,7 @@ export function Game({
         410,
       )
     return () => clearInterval(t)
-  }, [music, waiting, inEvent, showPrize, a, paused, r.mute, done, r.status])
+  }, [music, waiting, inSpecial, showPrize, a, paused, r.mute, done, r.status])
   useEffect(() => {
     setSoloSlide(0)
     if (r.status !== 'intro' || r.owner) return
@@ -115,6 +118,15 @@ export function Game({
     savingRef.current = true
     try {
       return await save(progress(p, course, word))
+    } finally {
+      savingRef.current = false
+    }
+  }
+  async function winRaw(rawWordId: number) {
+    if (savingRef.current || paused || r.status !== 'run') return false
+    savingRef.current = true
+    try {
+      return await save(progress(p, course, undefined, rawWordId))
     } finally {
       savingRef.current = false
     }
@@ -161,7 +173,7 @@ export function Game({
       y: o.y ?? 114 + Math.floor(i / 11) * 33,
     }))
   return (
-    <main className={inEvent && !waiting ? 'game special' : 'game'}>
+    <main className={inSpecial && !waiting ? 'game special' : 'game'}>
       <header>
         <div className="player">
           <Avatar i={p.pet} />
@@ -172,8 +184,8 @@ export function Game({
           </span>
         </div>
         <div className="location">
-          {waiting ? r.title : inEvent ? current.name : areas[a]}
-          {!inEvent && (
+          {waiting ? r.title : inSpecial ? current.name : areas[a]}
+          {!inSpecial && (
             <div className="dots">
               {[0, 1, 2].map((j) => (
                 <i
@@ -208,7 +220,23 @@ export function Game({
           </button>
         </div>
       </header>
-      {inEvent && !waiting && r.status !== 'intro' && !showPrize ? (
+      {inMini && !waiting && r.status !== 'intro' && !showPrize ? (
+        <MiniGame
+          key={current.id + '-' + r.plan?.seed}
+          id={current.id}
+          round={current.round}
+          size={current.size}
+          p={p}
+          room={r}
+          uid={myId ?? p.name}
+          sound={sound}
+          low={low}
+          frozen={paused || r.status !== 'run' || !!popup || book !== null}
+          win={winRaw}
+          book={() => setBook(-1)}
+          album={() => setBook(-2)}
+        />
+      ) : inEvent && !waiting && r.status !== 'intro' && !showPrize ? (
         <Encounter
           key={current.id + '-' + r.plan?.seed}
           id={current.id}
@@ -262,13 +290,13 @@ export function Game({
           )}
         </div>
       )}
-      <footer className={inEvent && !waiting ? 'event-footer' : ''}>
+      <footer className={inSpecial && !waiting ? 'event-footer' : ''}>
         <span role="status" key={r.message} className={r.message ? 'notice' : ''}>
           {error ||
             r.message ||
             (waiting
               ? '화면을 눌러 친구들 곁으로 가 봐!'
-              : inEvent
+              : inSpecial
                 ? ''
                 : [
                     '알맞은 곳을 찾아 눌러 봐!',

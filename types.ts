@@ -1,4 +1,4 @@
-export type Mode = 'basic' | 'quest' | 'battle' | 'delivery' | 'custom'
+export type Mode = 'basic' | 'quest' | 'full' | 'minigame' | 'battle' | 'delivery' | 'custom'
 export type Plan = {
   version: 2
   mode: Mode
@@ -6,6 +6,7 @@ export type Plan = {
   total: number
   battles: number
   deliveries: number
+  minigames?: number
   seed: number
 }
 export interface Player {

@@ -84,3 +84,19 @@ export function encounterBgKey(id: number): BgKey | null {
   if (id === 14) return 'observatory'
   return null
 }
+
+const miniBgMap: Partial<Record<number, BgKey>> = {
+  15: 'forest',
+  16: 'mountain',
+  17: 'beach',
+  18: 'island',
+  19: 'cave',
+  20: 'orchard',
+  21: 'village',
+  23: 'observatory',
+  24: 'observatory',
+}
+
+export function miniGameBgKey(id: number): BgKey | null {
+  return miniBgMap[id] ?? null
+}
