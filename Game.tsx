@@ -93,7 +93,15 @@ export function Game({
     setMistakes(0)
     setBook(null)
     setPopup('')
-  }, [p.step, r.status])
+  }, [p.step])
+  useEffect(() => {
+    if (r.status === 'wait' || r.status === 'intro' || r.status === 'end') {
+      setFailed(false)
+      setMistakes(0)
+      setBook(null)
+      setPopup('')
+    }
+  }, [r.status])
   async function proceed() {
     if (savingRef.current) return
     if (!['piece', 'win'].includes(popup)) {
