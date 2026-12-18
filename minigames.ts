@@ -178,6 +178,35 @@ const catchPools: Record<number, number[]> = {
   17: [6, 7, 8, 16, 20, 27, 28, 33, 38, 41, 46, 48, 49],
   23: [59, 60, 61, 21, 22, 34, 53, 54, 55, 62, 63, 64, 30],
 }
+// Unambiguous context clues so only the single target word fits each blank.
+const catchBlanks: Record<number, string> = {
+  6: '썰물 때 드러난 □에서 게와 조개를 잡았다.',
+  7: '어두운 밤 □가 불빛으로 배의 길을 밝힌다.',
+  8: '여객선이 사람과 짐을 싣고 □에 닿았다.',
+  16: '징검다리가 놓인 맑은 □에 발을 담갔다.',
+  20: '강을 건너려고 □에서 작은 나무배를 탔다.',
+  27: '돌을 던지자 수면에 잔잔한 □이 동그랗게 퍼졌다.',
+  28: '바닷물이 육지 쪽으로 차오르는 □ 때가 되었다.',
+  33: '바닷물이 빠져나가는 □ 때가 되자 진흙 땅이 드러났다.',
+  38: '햇빛을 받아 반짝이는 잔물결인 □이 눈부시다.',
+  41: '단단한 껍데기 두 장을 가진 □가 입을 벌린다.',
+  46: '바람이 세게 불어 바다에 큰 □가 철썩 친다.',
+  48: '바다와 육지가 맞닿은 □을 따라 걸었다.',
+  49: '땅이 움푹 팬 곳에 물이 많이 고인 □에 달이 비친다.',
+  59: '해가 진 뒤 서쪽 하늘에 눈썹처럼 가는 □이 떴다.',
+  60: '밤하늘의 별들을 선으로 이어 곰 모양 □를 찾았다.',
+  61: '멀리 있는 달 표면을 크게 살펴보는 □을 들여다보았다.',
+  21: '해가 질 무렵 서쪽 하늘이 붉은 □로 물들었다.',
+  22: '겨울 아침 나뭇가지마다 하얀 꽃처럼 □이 피었다.',
+  34: '작은 물방울이 땅 가까이 떠서 앞이 뿌옇던 □가 걷혔다.',
+  53: '바람의 힘으로 큰 날개를 돌려 곡식을 빻는 □가 돌아간다.',
+  54: '지붕 위 화살표가 바람의 방향을 알려 주는 □를 보았다.',
+  55: '실을 매어 바람을 타고 하늘 높이 날리는 □을 띄웠다.',
+  62: '긴 종이를 돌돌 말아 둔 □를 펼치니 옛 지도가 나왔다.',
+  63: '새의 깃털 끝을 깎아 잉크를 묻혀 쓰는 □으로 편지를 썼다.',
+  64: '임금이 머리에 쓰는 보석 박힌 □이 반짝인다.',
+  30: '지도 끝 비밀 상자에서 아주 귀한 □을 찾아냈다.',
+}
 export function buildCatch(id: number, round: number, seed: number, uid: string): CatchPuzzle {
   const theme = id === 23 ? 'star' : 'fish'
   const basePool = catchPools[id] ?? catchPools[17]
@@ -196,12 +225,13 @@ export function buildCatch(id: number, round: number, seed: number, uid: string)
       isTarget: idx === targetId,
     }),
   )
-  const useBlank = round % 2 === 1 && example.includes(word)
+  const blankPrompt = catchBlanks[targetId]
+  const useBlank = round % 2 === 1 && !!blankPrompt
   return {
     theme,
     targetId,
     word,
-    prompt: useBlank ? example.replace(word, '□') : meaning,
+    prompt: useBlank ? blankPrompt : meaning,
     example,
     options,
   }
