@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  BookOpen,
+  ChevronRight,
+  CircleHelp,
+  GraduationCap,
+  Play,
+  Star,
+  UserRound,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
+
+export function Dialog({
+  children,
+  close,
+  kind = '',
+  label = '탐험 안내',
+}: {
+  children: ReactNode
+  close?: () => void
+  kind?: string
+  label?: string
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      aria-label={label}
+      className={'veil ' + kind}
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault()
+        close?.()
+      }}
+    >
+      {close && (
+        <button className="close" aria-label="닫기" onClick={close}>
+          <X />
+        </button>
+      )}
+      {children}
+    </dialog>
+  )
+}
+
+export function Home({ navigate, sound, toggle }) {
+  const [help, setHelp] = useState(false)
+  return (
+    <div className="hero">
+      <div className="tools">
+        <button aria-label={sound ? '효과음 끄기' : '효과음 켜기'} onClick={toggle}>
+          {sound ? <Volume2 /> : <VolumeX />}
+        </button>
+        <button aria-label="놀이 방법" onClick={() => setHelp(true)}>
+          <CircleHelp />
+        </button>
+      </div>
+      <div className="logo">
+        <div className="crest">
+          <Star />
+          <BookOpen />
+          <Star />
+        </div>
+        <h1>
+          낱말 <span>탐험대</span>
+        </h1>
+        <div className="ribbon">사라진 황금사전을 찾아서</div>
+      </div>
+      <div className="menu">
+        <button className="primary" onClick={() => navigate('join')}>
+          <Play fill="currentColor" />
+          탐험 시작하기
+          <ChevronRight />
+        </button>
+        <button onClick={() => navigate('solo')}>
+          <UserRound />
+          혼자 연습하기
+          <ChevronRight />
+        </button>
+        <button className="teacher" onClick={() => navigate('host')}>
+          <GraduationCap />
+          선생님 입장
+        </button>
+      </div>
+      {help && (
+        <Dialog label="놀이 방법" close={() => setHelp(false)}>
+          <h2>놀이 방법</h2>
+          <ol className="guide">
+            <li>
+              친구들과 함께라면 선생님이 알려 주신 참여 코드 6자리를 입력해. 혼자서도 연습할 수
+              있어!
+            </li>
+            <li>편지를 읽고 알맞은 그림을 눌러 봐. 키보드의 1, 2, 3으로도 고를 수 있어.</li>
+            <li>낯선 낱말은 작은 사전에서 찾아봐. 찾은 낱말은 도감에 모여.</li>
+            <li>한 지역에서 미션 3개를 해결하면 황금사전 조각을 얻을 수 있어!</li>
+          </ol>
+          <button className="primary" onClick={() => setHelp(false)}>
+            알겠어!
+          </button>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+export function MapView({ levels, step, areas }) {
+  return (
+    <>
+      <h2>탐험 지도</h2>
+      <ol className="route">
+        {levels.map((area, i) => {
+          let complete = Math.min(3, Math.max(0, step - i * 3))
+          return (
+            <li key={area} className={Math.floor(step / 3) === i ? 'current' : ''}>
+              <span>{i + 1}</span>
+              {areas[area]}
+              <div>
+                {[1, 2, 3].map((j) => (
+                  <Star key={j} fill={j <= complete ? '#ffbb23' : 'none'} />
+                ))}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
+}

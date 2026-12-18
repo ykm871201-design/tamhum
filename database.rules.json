@@ -2,37 +2,39 @@
   "rules": {
     "rooms": {
       "$code": {
-        ".read": "auth != null && $code.matches(/^[0-9]{6}$/)",
+        ".read": "auth != null && $code.matches(/^[0-9]{6}$/) && (!data.exists() || data.child('owner').val() == auth.uid || (data.child('players').child(auth.uid).exists() && !data.child('blocked').child(auth.uid).exists()))",
         ".write": "auth != null && (data.child('owner').val() == auth.uid || (!data.exists() && newData.child('owner').val() == auth.uid && auth.token.firebase.sign_in_provider == 'google.com'))",
         "players": {
           "$uid": {
-            ".write": "auth != null && auth.uid == $uid && data.parent().parent().child('owner').exists() && !data.parent().parent().child('blocked').child($uid).exists() && (data.exists() || !data.parent().parent().child('locked').val()) && newData.exists()",
+            ".read": "auth != null && auth.uid == $uid",
+            ".write": "auth != null && auth.uid == $uid && data.parent().parent().child('owner').exists() && data.parent().parent().child('owner').val() != auth.uid && !data.parent().parent().child('blocked').child($uid).exists() && (data.exists() || !data.parent().parent().child('locked').val()) && newData.exists()",
             ".validate": "newData.hasChildren(['name','pet','step'])",
             "name": {
-              ".validate": "newData.isString() && newData.val().length <= 12"
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 12"
             },
             "pet": {
-              ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<8"
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val()>=0 && newData.val()<8"
             },
             "step": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val()<=15"
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val()<=15"
             },
             "online": {
               ".validate": "newData.isBoolean()"
             },
             "vote": {
-              ".validate": "newData.isNumber() && newData.val()>=0 && newData.val()<15"
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val()>=0 && newData.val()<15"
             },
             "found": {
+              ".validate": "newData.hasChildren()",
               "$n": {
-                ".validate": "$n.matches(/^[0-9]{1,2}$/) && newData.val() == true"
+                ".validate": "$n.matches(/^([0-9]|[1-4][0-9])$/) && newData.val() == true"
               }
             },
             "x": {
-              ".validate": "newData.isNumber()"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 400"
             },
             "y": {
-              ".validate": "newData.isNumber()"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 220"
             },
             "$other": {
               ".validate": false
