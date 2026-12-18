@@ -33,21 +33,27 @@ const urls: Record<BgKey, string> = {
 
 const cache = new Map<BgKey, HTMLImageElement>()
 const waiters = new Map<BgKey, Set<() => void>>()
+const failures = new Map<BgKey, number>()
+const MAX_RETRIES = 3
 
 export function getBgImage(key: BgKey, onLoad?: () => void): HTMLImageElement | null {
   let img = cache.get(key)
   if (!img) {
+    if ((failures.get(key) ?? 0) >= MAX_RETRIES) return null
     img = new Image()
     img.decoding = 'async'
     const set = new Set<() => void>()
     waiters.set(key, set)
     img.onload = () => {
+      failures.delete(key)
       const listeners = waiters.get(key)
       waiters.delete(key)
       listeners?.forEach((fn) => fn())
     }
     img.onerror = () => {
+      cache.delete(key)
       waiters.delete(key)
+      failures.set(key, (failures.get(key) ?? 0) + 1)
     }
     img.src = urls[key]
     cache.set(key, img)
