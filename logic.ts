@@ -1,3 +1,4 @@
+import { validPlan, route } from './journey'
 import type { Player, Room } from './types'
 import { areas, missions } from './data'
 export function readStore<T>(key: string, fallback: T): T {
@@ -14,7 +15,13 @@ export function loadSolo() {
     typeof p.name !== 'string' ||
     !Number.isInteger(p.step) ||
     p.step < 0 ||
-    p.step > (p.secondHalf ? missions.length - 15 : missions.length) ||
+    (p.plan && !validPlan(p.plan)) ||
+    p.step >
+      (p.plan
+        ? route({ plan: p.plan, levels: [] }).total
+        : p.secondHalf
+          ? missions.length - 15
+          : missions.length) ||
     !Number.isInteger(p.pet) ||
     p.pet < 0 ||
     p.pet > 7
@@ -42,6 +49,7 @@ export function validRoom(value: unknown): value is Room {
   const room = value as Room
   return (
     !!room &&
+    (!room.plan || validPlan(room.plan)) &&
     Array.isArray(room.levels) &&
     room.levels.length > 0 &&
     room.levels.length <= areas.length &&
@@ -71,7 +79,7 @@ export function validRoom(value: unknown): value is Room {
         typeof player.name === 'string' &&
         Number.isInteger(player.step) &&
         player.step >= 0 &&
-        player.step <= missions.length &&
+        player.step <= (room.plan ? route(room).total : missions.length) &&
         Number.isInteger(player.pet) &&
         player.pet >= 0 &&
         player.pet < 8,
@@ -90,6 +98,12 @@ export function defaultTeam(id: string, groups: number) {
 export function resetProgress(id: string) {
   const path = 'players/' + id + '/'
   return {
+    ...Object.fromEntries(
+      ['event', 'round', 'wins', 'rewards', 'buddy', 'outfit', 'prize'].map((field) => [
+        path + field,
+        null,
+      ]),
+    ),
     [path + 'step']: 0,
     [path + 'found']: null,
     [path + 'vote']: null,

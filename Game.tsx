@@ -1,3 +1,6 @@
+import { Collection, Prize } from './collection'
+import { Encounter } from './Encounter'
+import { route, locate, progress, kind } from './journey'
 import { useState, useEffect, useRef } from 'react'
 import { areas, questions, missions, wordIds, seals } from './data'
 import { Avatar, Book, Scene } from './scene'
@@ -35,12 +38,17 @@ export function Game({
   myId?: string
 }) {
   const savingRef = useRef(false)
+  const course = route(r),
+    current = locate(course, p.step),
+    completed = p.step >= course.total
+  const inEvent = !completed && current.id >= 10
+  const showPrize = !!r.plan && !!p.prize && p.prize >= 10 && r.status === 'run'
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
   let [book, setBook] = useState<number | null>(null),
     [bad, setMistakes] = useState(0),
     [popup, setPopup] = useState(''),
-    [music, setMusic] = useState(false),
+    [music, setMusic] = useState(!!r.plan),
     [low, setLow] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
     [soloSlide, setSoloSlide] = useState(0)
   let n = useNow(),
@@ -49,8 +57,12 @@ export function Game({
     found = Object.fromEntries(Object.entries(p.found || {}).filter(([, v]) => v)),
     count = Object.keys(found).length,
     total = r.levels.length * 3,
-    step = Math.min(p.step, total),
-    done = step >= total,
+    step = completed
+      ? total
+      : inEvent
+        ? 0
+        : Math.max(0, r.levels.indexOf(current.id)) * 3 + current.round,
+    done = completed,
     a = r.levels[Math.min(Math.floor(step / 3), r.levels.length - 1)],
     m = a * 3 + (step % 3),
     row = missions[m],
@@ -58,14 +70,15 @@ export function Game({
   let paused = r.status === 'pause' || (!!r.end && left === 0),
     waiting = r.status === 'wait'
   useEffect(() => {
-    if (!music || paused || r.mute || done || r.status === 'end') return
+    if (!music || waiting || inEvent || showPrize || paused || r.mute || done || r.status === 'end')
+      return
     let i = 0,
       t = setInterval(
         () => tone([262, 330, 392, 523, 494, 392, 330, 294][i++ % 8] * (1 + a * 0.06), 0.5),
         410,
       )
     return () => clearInterval(t)
-  }, [music, a, paused, r.mute, done, r.status])
+  }, [music, waiting, inEvent, showPrize, a, paused, r.mute, done, r.status])
   useEffect(() => {
     setSoloSlide(0)
     if (r.status !== 'intro' || r.owner) return
@@ -77,7 +90,7 @@ export function Game({
     setMistakes(0)
     setBook(null)
     setPopup('')
-  }, [step, r.status])
+  }, [p.step, r.status])
   async function proceed() {
     if (savingRef.current) return
     if (!['piece', 'win'].includes(popup)) {
@@ -88,12 +101,21 @@ export function Game({
     setSaving(true)
     setFailed(false)
     try {
-      if (await save({ step: step + 1 })) setPopup('')
+      if (await save(r.plan ? progress(p, course) : { step: step + 1 })) setPopup('')
       else setFailed(true)
     } catch {
       setFailed(true)
     } finally {
       setSaving(false)
+      savingRef.current = false
+    }
+  }
+  async function win(word: number) {
+    if (savingRef.current || paused || r.status !== 'run') return false
+    savingRef.current = true
+    try {
+      return await save(progress(p, course, word))
+    } finally {
       savingRef.current = false
     }
   }
@@ -139,23 +161,28 @@ export function Game({
       y: o.y ?? 114 + Math.floor(i / 11) * 33,
     }))
   return (
-    <main className="game">
+    <main className={inEvent && !waiting ? 'game special' : 'game'}>
       <header>
         <div className="player">
           <Avatar i={p.pet} />
           <strong>{p.name}</strong>
           <span>
             <Star fill="#ffcb52" />
-            {step + count}
+            {(r.plan ? Object.keys(p.wins ?? {}).length : step) + count}
           </span>
         </div>
         <div className="location">
-          {waiting ? r.title : areas[a]}
-          <div className="dots">
-            {[0, 1, 2].map((j) => (
-              <i key={j} className={done || j < step % 3 ? 'full' : j === step % 3 ? 'here' : ''} />
-            ))}
-          </div>
+          {waiting ? r.title : inEvent ? current.name : areas[a]}
+          {!inEvent && (
+            <div className="dots">
+              {[0, 1, 2].map((j) => (
+                <i
+                  key={j}
+                  className={done || j < step % 3 ? 'full' : j === step % 3 ? 'here' : ''}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <div className="actions">
           {!!(r.end || r.left) && (
@@ -166,8 +193,13 @@ export function Game({
           )}
           <span>
             <Puzzle />
-            {pieces}/{total / 3}
+            {r.plan ? p.step + '/' + course.total : pieces + '/' + total / 3}
           </span>
+          {r.plan && (
+            <button aria-label="펫 도감" onClick={() => setPopup('pets')}>
+              <Star />
+            </button>
+          )}
           <button aria-label="지도" onClick={() => setPopup('map')}>
             <Map />
           </button>
@@ -176,50 +208,74 @@ export function Game({
           </button>
         </div>
       </header>
-      <div className="stage">
-        <Scene
-          initialX={waiting ? p.x : undefined}
-          initialY={waiting ? p.y : undefined}
-          m={waiting ? 1 : m}
-          home={waiting || done || r.status === 'intro'}
-          pet={p.pet}
-          party={waiting ? party : []}
-          move={(x, y) => waiting && save({ x, y })}
-          pick={pick}
-          help={bad >= 4 || r.hint === step}
-          tip={lookup}
+      {inEvent && !waiting && r.status !== 'intro' && !showPrize ? (
+        <Encounter
+          key={current.id + '-' + r.plan?.seed}
+          id={current.id}
+          round={current.round}
+          size={current.size}
+          p={p}
+          room={r}
+          uid={myId ?? p.name}
+          sound={sound}
           low={low}
+          music={music}
+          frozen={paused || r.status !== 'run' || !!popup || book !== null}
+          win={win}
+          book={() => setBook(-1)}
+          album={() => setBook(-2)}
         />
-        {waiting ? (
-          <div className="quest">
-            <UsersRound /> {party.length + 1}명이 모였어요. 선생님을 기다려요!
-          </div>
-        ) : (
-          !done &&
-          popup !== 'seal' &&
-          r.status === 'run' && (
-            <div key={bad} className={bad ? 'quest shake' : 'quest'}>
-              <Mail />
-              {row[3].split(row[0])[0]}
-              <button onClick={lookup}>{row[0]}</button>
-              {row[3].split(row[0])[1]}
+      ) : (
+        <div className="stage">
+          <Scene
+            buddy={p.buddy}
+            outfit={p.outfit}
+            initialX={waiting ? p.x : undefined}
+            initialY={waiting ? p.y : undefined}
+            m={waiting ? 1 : m}
+            home={waiting || done || r.status === 'intro'}
+            pet={p.pet}
+            party={waiting ? party : []}
+            move={(x, y) => waiting && save({ x, y })}
+            pick={pick}
+            help={bad >= 4 || r.hint === step}
+            tip={lookup}
+            low={low}
+          />
+          {waiting ? (
+            <div className="quest">
+              <UsersRound /> {party.length + 1}명이 모였어요. 선생님을 기다려요!
             </div>
-          )
-        )}
-      </div>
-      <footer>
+          ) : (
+            !done &&
+            !showPrize &&
+            popup !== 'seal' &&
+            r.status === 'run' && (
+              <div key={bad} className={bad ? 'quest shake' : 'quest'}>
+                <Mail />
+                {row[3].split(row[0])[0]}
+                <button onClick={lookup}>{row[0]}</button>
+                {row[3].split(row[0])[1]}
+              </div>
+            )
+          )}
+        </div>
+      )}
+      <footer className={inEvent && !waiting ? 'event-footer' : ''}>
         <span role="status" key={r.message} className={r.message ? 'notice' : ''}>
           {error ||
             r.message ||
             (waiting
               ? '화면을 눌러 친구들 곁으로 가 봐!'
-              : [
-                  '알맞은 곳을 찾아 눌러 봐!',
-                  '편지를 다시 읽어 볼까?',
-                  '작은 사전을 펼쳐 볼까?',
-                  '뜻과 그림을 살펴봐!',
-                  '금빛 표시를 따라가 봐!',
-                ][Math.min(4, bad)])}
+              : inEvent
+                ? ''
+                : [
+                    '알맞은 곳을 찾아 눌러 봐!',
+                    '편지를 다시 읽어 볼까?',
+                    '작은 사전을 펼쳐 볼까?',
+                    '뜻과 그림을 살펴봐!',
+                    '금빛 표시를 따라가 봐!',
+                  ][Math.min(4, bad)])}
         </span>
         <div>
           <button onClick={() => setBook(-2)}>
@@ -290,6 +346,10 @@ export function Game({
           undefined,
           'paused',
         )
+      ) : showPrize ? (
+        <Prize p={p} save={save} low={low} />
+      ) : popup === 'pets' ? (
+        <Collection p={p} save={save} close={() => setPopup('')} />
       ) : book !== null ? (
         <Book
           key={book}
@@ -320,7 +380,25 @@ export function Game({
                 <button onClick={() => location.replace(base)}>나가기</button>
               </>
             ) : popup === 'map' ? (
-              <MapView areas={areas} levels={r.levels} step={step} />
+              r.plan ? (
+                <>
+                  <h2>
+                    모험 지도 · {p.step}/{course.total}
+                  </h2>
+                  <ol className="route">
+                    {course.stages.map((s) => (
+                      <li key={s.id} className={current.id === s.id ? 'current' : ''}>
+                        {kind(s.id)} · {s.name}{' '}
+                        <b>
+                          {Math.max(0, Math.min(s.size, p.step - s.start))}/{s.size}
+                        </b>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <MapView areas={areas} levels={r.levels} step={step} />
+              )
             ) : (
               <>
                 <Avatar i={0} s={popup === 'piece' ? 'chest' : 'key'} />
@@ -329,8 +407,8 @@ export function Game({
                 {popup === 'piece' && (
                   <p className="reward">
                     조각 {pieces + 1}/{r.levels.length}{' '}
-                    {step + 1 < total
-                      ? ' · 다음 지역 ' + areas[r.levels[pieces + 1]]
+                    {p.step + 1 < course.total
+                      ? ' · 다음 여정 ' + locate(course, p.step + 1).name
                       : ' · 마지막 조각'}
                   </p>
                 )}
@@ -362,9 +440,12 @@ export function Game({
           <>
             <div className="finish">★ ★ ★ ★ ★</div>
             <Avatar i={p.pet} />
-            <h2>황금사전의 수호자 · {p.name}</h2>탐험 완료! 미션 {total}개 · 낱말 {count}개 ·{' '}
-            {title}
+            <h2>
+              {!r.plan || p.rewards?.pet2 ? '황금사전의 수호자' : '모험을 마친 대원'} · {p.name}
+            </h2>
+            탐험 완료! 미션 {course.total}개 · 낱말 {count}개 · {title}
             <p>모르는 낱말이 나오면 다시 사전을 펼쳐 봐!</p>
+            {r.plan && <button onClick={() => setPopup('pets')}>펫과 장비</button>}
             <button onClick={() => setBook(-2)}>내 도감</button>
             <button onClick={() => setBook(-1)}>낱말 더 찾기</button>
             <button onClick={() => location.replace(base)}>처음으로</button>

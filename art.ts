@@ -14,7 +14,7 @@ export function spots(m: number) {
 }
 
 export type PartyMember = { x: number; y: number; pet: number }
-function createRenderer(ctx: CanvasRenderingContext2D) {
+export function createRenderer(ctx: CanvasRenderingContext2D) {
   let t = 0
   const ink = '#32253a',
     cream = '#fff5ce',
@@ -818,7 +818,7 @@ function createRenderer(ctx: CanvasRenderingContext2D) {
         })
       })
   }
-  return { icon, draw, landscape }
+  return { icon, draw, landscape, pet, item, at, pine }
 }
 function renderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')

@@ -10,7 +10,8 @@ import { Check } from 'lucide-react'
 import { tone } from './audio'
 import { Board } from './Board'
 import { Game } from './Game'
-import type { Room, Options } from './types'
+import { makePlan, gameModes, events, stageNames, route } from './journey'
+import type { Room, Options, Mode } from './types'
 import '@fontsource/jua/korean.css'
 import '@fontsource/jua/latin.css'
 import './style.css'
@@ -30,11 +31,21 @@ function App() {
     [sound, setSound] = useState(true),
     [options, setOptions] = useState<Options>({
       title: '우리 반 낱말 탐험대',
-      minutes: 40,
+      minutes: 25,
       groups: 0,
       easy: true,
-      levels: allLevels,
+      levels: chapters[0],
     })
+  const [adventure, setAdventure] = useState(true)
+  const [mode, setMode] = useState<Mode>('quest'),
+    [special, setSpecial] = useState(events),
+    [boss, setBoss] = useState(true)
+  const [battles, setBattles] = useState(3),
+    [deliveries, setDeliveries] = useState(3)
+  const [seed] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0])
+  const arcade = mode === 'battle' || mode === 'delivery'
+  const levels = mode === 'battle' ? [0, 2] : mode === 'delivery' ? [1, 3] : options.levels
+  const plan = makePlan(levels, mode, special, boss, battles, deliveries, seed)
   const [overwrite, setOverwrite] = useState(false)
   function navigate(next: string) {
     if (sound) tone(523)
@@ -87,6 +98,7 @@ function App() {
               found: {},
               intro: true,
               secondHalf,
+              ...(adventure ? { plan: makePlan(chapters[0]) } : {}),
               easy: options.easy,
             }
         if (!p) return
@@ -112,7 +124,15 @@ function App() {
           await write(
             key,
             '',
-            { ...options, title: options.title.trim(), owner: uid, status: 'wait', locked: false },
+            {
+              ...options,
+              plan,
+              levels: levels.length ? levels : Array.from(new Set(plan.order.map((i) => i - 10))),
+              title: options.title.trim(),
+              owner: uid,
+              status: 'wait',
+              locked: false,
+            },
             true,
           )
           try {
@@ -148,7 +168,8 @@ function App() {
         setSound={setSound}
         p={solo}
         room={{
-          levels: solo.secondHalf ? chapters[1] : allLevels,
+          plan: solo.plan,
+          levels: solo.plan ? chapters[0] : solo.secondHalf ? chapters[1] : allLevels,
           status: solo.intro ? 'intro' : 'run',
           easy: solo.easy ?? options.easy,
         }}
@@ -190,7 +211,7 @@ function App() {
         room={room}
         save={async (patch) => {
           try {
-            if (patch.step !== undefined) return await advance(code, id, patch.step)
+            if (patch.step !== undefined) return await advance(code, id, patch)
             await write(code, 'players/' + id, patch)
             setError('')
             return true
@@ -289,39 +310,140 @@ function App() {
                   ))}
                 </select>
                 <br />
-                <div className="courses">
-                  {[allLevels, ...chapters].map((levels, i) => (
-                    <button key={i} onClick={() => setOptions({ ...options, levels })}>
-                      {['전체 선택', '1부 선택', '2부 선택'][i]}
-                    </button>
-                  ))}
-                </div>
-                <strong>
-                  지역 {options.levels.length}곳 · 미션 {options.levels.length * 3}개
-                </strong>
-                <div className="zone-select">
-                  {areas.map((a, i) => (
-                    <button
-                      key={i}
-                      aria-pressed={options.levels.includes(i)}
-                      className={options.levels.includes(i) ? 'active' : ''}
-                      onClick={() =>
-                        setOptions({
-                          ...options,
-                          levels: options.levels.includes(i)
-                            ? options.levels.filter((j) => j !== i)
-                            : [...options.levels, i].sort((a, b) => a - b),
-                        })
-                      }
-                    >
-                      {i + 1}. {a}
-                    </button>
-                  ))}
-                </div>
-                {easy}
+                <label>
+                  게임 구성{' '}
+                  <select
+                    aria-label="게임 구성"
+                    value={mode}
+                    onChange={(e) => {
+                      setMode(e.target.value as Mode)
+                      setOptions({ ...options, levels: chapters[0] })
+                      setSpecial(events)
+                      setBoss(true)
+                    }}
+                  >
+                    {Object.entries(gameModes).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {mode !== 'basic' && (
+                  <div className="plan-fields">
+                    {mode !== 'delivery' && (
+                      <label>
+                        전투{' '}
+                        <select
+                          aria-label="전투 문제 수"
+                          value={battles}
+                          onChange={(e) => setBattles(+e.target.value)}
+                        >
+                          {[1, 2, 3, 4, 5, 6].map((n) => (
+                            <option key={n} value={n}>
+                              {n}문제씩
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {mode !== 'battle' && (
+                      <label>
+                        배달{' '}
+                        <select
+                          aria-label="배달 미션 수"
+                          value={deliveries}
+                          onChange={(e) => setDeliveries(+e.target.value)}
+                        >
+                          {[1, 2, 3, 4, 5, 6].map((n) => (
+                            <option key={n} value={n}>
+                              {n}건씩
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    {!arcade && (
+                      <>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={!!special.length}
+                            onChange={(e) => setSpecial(e.target.checked ? events : [])}
+                          />{' '}
+                          특별 이벤트
+                        </label>
+                        <label>
+                          <input
+                            type="checkbox"
+                            disabled={!levels.length}
+                            checked={boss && !!levels.length}
+                            onChange={(e) => setBoss(e.target.checked)}
+                          />{' '}
+                          최종 보스전
+                        </label>
+                      </>
+                    )}
+                  </div>
+                )}
+                {mode === 'custom' && (
+                  <div className="zone-select">
+                    {events.map((n) => (
+                      <button
+                        key={n}
+                        aria-pressed={special.includes(n)}
+                        onClick={() =>
+                          setSpecial(
+                            special.includes(n) ? special.filter((i) => i !== n) : [...special, n],
+                          )
+                        }
+                      >
+                        {stageNames[n]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!arcade && (
+                  <>
+                    <div className="courses">
+                      {[allLevels, ...chapters].map((levels, i) => (
+                        <button key={i} onClick={() => setOptions({ ...options, levels })}>
+                          {['전체 선택', '1부 선택', '2부 선택'][i]}
+                        </button>
+                      ))}
+                    </div>
+                    <strong>
+                      지역 {options.levels.length}곳 · 미션 {options.levels.length * 3}개
+                    </strong>
+                    <div className="zone-select">
+                      {areas.map((a, i) => (
+                        <button
+                          key={i}
+                          aria-pressed={options.levels.includes(i)}
+                          className={options.levels.includes(i) ? 'active' : ''}
+                          onClick={() =>
+                            setOptions({
+                              ...options,
+                              levels: options.levels.includes(i)
+                                ? options.levels.filter((j) => j !== i)
+                                : [...options.levels, i].sort((a, b) => a - b),
+                            })
+                          }
+                        >
+                          {i + 1}. {a}
+                        </button>
+                      ))}
+                    </div>
+                    {easy}
+                  </>
+                )}
+                <p className="reward">
+                  {plan.order.length}구간 · 총 {route({ levels, plan }).total}단계
+                  {arcade ? ' · 완주 후 반복 가능' : ''}
+                </p>
                 <br />
                 <button
-                  disabled={busy || !options.levels.length || !options.title.trim()}
+                  disabled={busy || !plan.order.length || !options.title.trim()}
                   className="primary"
                   onClick={() => enter(true)}
                 >
@@ -348,10 +470,31 @@ function App() {
                 ) : (
                   <>
                     <div className="courses">
-                      <button aria-pressed={!secondHalf} onClick={() => setSecondHalf(false)}>
+                      <button
+                        aria-pressed={adventure}
+                        onClick={() => {
+                          setAdventure(true)
+                          setSecondHalf(false)
+                        }}
+                      >
+                        종합 모험 · 10구간
+                      </button>
+                      <button
+                        aria-pressed={!adventure && !secondHalf}
+                        onClick={() => {
+                          setAdventure(false)
+                          setSecondHalf(false)
+                        }}
+                      >
                         전체 탐험 · 30개
                       </button>
-                      <button aria-pressed={secondHalf} onClick={() => setSecondHalf(true)}>
+                      <button
+                        aria-pressed={secondHalf}
+                        onClick={() => {
+                          setAdventure(false)
+                          setSecondHalf(true)
+                        }}
+                      >
                         2부부터 · 15개
                       </button>
                     </div>
@@ -373,7 +516,12 @@ function App() {
                   <>
                     <button onClick={() => enter(false, true)}>이어하기</button>
                     <p>
-                      저장된 탐험 · {solo.name} · {solo.step}/{solo.secondHalf ? 15 : 30}
+                      저장된 탐험 · {solo.name} · {solo.step}/
+                      {solo.plan
+                        ? route({ levels: [], plan: solo.plan }).total
+                        : solo.secondHalf
+                          ? 15
+                          : 30}
                     </p>
                   </>
                 )}

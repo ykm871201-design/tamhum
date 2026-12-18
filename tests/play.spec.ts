@@ -28,6 +28,7 @@ test('도감, 사전, 30개 미션, 이어하기', async ({ page }) => {
   await capture(page, 'home')
   await click(page, '혼자 연습하기')
   await capture(page, 'pets')
+  await click(page, '전체 탐험 · 30개')
   await click(page, '새 탐험')
   for (let i = 0; i < 3; i++) await click(page, '다음')
   await click(page, '숲으로 출발')
@@ -178,6 +179,7 @@ test('기존 1부 완주 도감과 책갈피를 보존하고 2부에서 이어�
 test('2부만 선택한 교실의 힌트, 이동, 낱말 집계, 투표', async ({ page, context }) => {
   await page.goto('/')
   await click(page, '선생님 입장')
+  await page.getByLabel('게임 구성').selectOption('basic')
   await click(page, '2부 선택')
   await expect(page.getByText('지역 5곳 · 미션 15개')).toBeVisible()
   await click(page, '방 만들기')

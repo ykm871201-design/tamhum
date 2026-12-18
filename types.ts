@@ -1,3 +1,13 @@
+export type Mode = 'basic' | 'quest' | 'battle' | 'delivery' | 'custom'
+export type Plan = {
+  version: 2
+  mode: Mode
+  order: number[]
+  total: number
+  battles: number
+  deliveries: number
+  seed: number
+}
 export interface Player {
   name: string
   pet: number
@@ -7,11 +17,20 @@ export interface Player {
   vote?: number
   x?: number
   y?: number
+  plan?: Plan // solo only
+  event?: number
+  round?: number
+  wins?: Record<string, boolean>
+  rewards?: Record<string, boolean>
+  buddy?: number
+  outfit?: number
+  prize?: number
   intro?: boolean
   secondHalf?: boolean
   easy?: boolean
 }
 export interface Options {
+  plan?: Plan
   title: string
   minutes: number
   groups: number

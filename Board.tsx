@@ -15,6 +15,7 @@ import { Avatar } from './scene'
 import { Dialog } from './ui'
 import { UsersRound, Timer } from 'lucide-react'
 import type { Room, Player } from './types'
+import { route, locate, kind, movePlayer, petsList, tallyProgress, gameModes } from './journey'
 import QR from 'qrcode'
 type Action = { title: string; name?: string; apply?: (name: string) => Promise<boolean> }
 export function Board({ r, code }: { r: Room; code: string }) {
@@ -36,7 +37,8 @@ export function Board({ r, code }: { r: Room; code: string }) {
     size = players.length,
     groups = r.groups || 0,
     left = clock(r, n),
-    total = r.levels.length
+    course = route(r),
+    total = course.total
   const set = useCallback(
     async (o: Record<string, unknown>) => {
       setError('')
@@ -81,7 +83,7 @@ export function Board({ r, code }: { r: Room; code: string }) {
   }, [status, start, n, launch])
   let pct = (ps: [string, Player][]) =>
     Math.round(
-      (100 * ps.reduce((s, [, p]) => s + Math.min(total, Math.floor(p.step / 3)), 0)) /
+      (100 * ps.reduce((s, [, p]) => s + Math.min(total, p.step), 0)) /
         (Math.max(1, ps.length) * total),
     )
   let percent = Math.min(100, pct(players)),
@@ -99,7 +101,10 @@ export function Board({ r, code }: { r: Room; code: string }) {
     <div className="board">
       <div className="dashboard">
         <div className="boardTitle">
-          <h2>{r.title}</h2>
+          <h2>
+            {r.title}
+            {r.plan && <small> · {gameModes[r.plan.mode]}</small>}
+          </h2>
           <strong>
             참여 코드 <b>{code}</b>
           </strong>
@@ -206,6 +211,50 @@ export function Board({ r, code }: { r: Room; code: string }) {
                   5분 연장
                 </button>
               )}
+              {(r.plan?.mode === 'battle' || r.plan?.mode === 'delivery') && (
+                <button
+                  disabled={!size || r.status !== 'run'}
+                  onClick={() =>
+                    ask('친구와 장비는 남기고 한 판 더 할까요?', () =>
+                      set(
+                        Object.assign(
+                          { 'plan/seed': crypto.getRandomValues(new Uint32Array(1))[0] },
+                          ...players.map(([id]) => ({
+                            ...movePlayer(id, 0, course),
+                            ['players/' + id + '/wins']: null,
+                          })),
+                        ),
+                      ),
+                    )
+                  }
+                >
+                  한 판 더
+                </button>
+              )}
+              {r.plan && (
+                <button
+                  disabled={
+                    !players.some(([, p]) => p.step < total && locate(course, p.step).id >= 10)
+                  }
+                  onClick={() =>
+                    ask('진행 중인 특별 이벤트를 건너뛸까요?', () =>
+                      set(
+                        Object.assign(
+                          {},
+                          ...players.map(([id, p]) => {
+                            const s = locate(course, p.step)
+                            return p.step < total && s.id >= 10
+                              ? movePlayer(id, s.start + s.size, course)
+                              : {}
+                          }),
+                        ),
+                      ),
+                    )
+                  }
+                >
+                  이벤트 건너뛰기
+                </button>
+              )}
               <button onClick={() => set({ mute: !r.mute })}>
                 {r.mute ? '소리 허용' : '전체 음소거'}
               </button>
@@ -227,15 +276,15 @@ export function Board({ r, code }: { r: Room; code: string }) {
             ][Math.floor(percent / 20)]
           }{' '}
           · 황금사전 복구 {percent}% <progress value={percent} max="100" /> · 완료{' '}
-          {players.filter(([, p]) => p.step >= total * 3).length}명
+          {players.filter(([, p]) => p.step >= total).length}명
         </div>
         <div className="regions">
-          {r.levels.map((a, k) => (
+          {course.stages.map(({ id: a, start, name, size: length }) => (
             <section key={a} data-area={a}>
-              <strong>{areas[a]}</strong>
+              <strong>{name}</strong>
               <div>
                 {players
-                  .filter(([, p]) => p.step < total * 3 && Math.floor(p.step / 3) === k)
+                  .filter(([, p]) => p.step >= start && p.step < start + length)
                   .map(([id, p]) => (
                     <span key={id}>
                       <Avatar i={p.pet} />
@@ -248,7 +297,14 @@ export function Board({ r, code }: { r: Room; code: string }) {
                 onClick={() =>
                   ask('모두 이 지역으로 이동할까요?', () =>
                     set(
-                      Object.fromEntries(players.map(([id]) => ['players/' + id + '/step', k * 3])),
+                      Object.assign(
+                        {},
+                        ...players.map(([id]) =>
+                          r.plan
+                            ? movePlayer(id, start, course)
+                            : { ['players/' + id + '/step']: start },
+                        ),
+                      ),
                     ),
                   )
                 }
@@ -315,7 +371,8 @@ export function Board({ r, code }: { r: Room; code: string }) {
                       {p.online ? '접속' : '자리 비움'} · {p.name}
                     </td>
                     <td>
-                      미션 {Math.min(p.step, total * 3)}/{total * 3} · 도감{' '}
+                      {r.plan && <StudentState player={p} course={course} />}미션{' '}
+                      {Math.min(p.step, total)}/{total} · 도감{' '}
                       {Object.values(p.found || {}).filter(Boolean).length}
                     </td>
                     <td>
@@ -420,6 +477,29 @@ export function Board({ r, code }: { r: Room; code: string }) {
           </Dialog>
         )}
       </div>
+    </div>
+  )
+}
+function StudentState({ player: p, course }: { player: Player; course: ReturnType<typeof route> }) {
+  const current = locate(course, p.step),
+    stats = tallyProgress(p, course)
+  return (
+    <div className="student-state">
+      <b>
+        {p.step >= course.total
+          ? '완료'
+          : kind(current.id) +
+            ' · ' +
+            current.name +
+            ' ' +
+            (current.round + 1) +
+            '/' +
+            current.size}
+      </b>
+      <br />
+      탐험 {stats.탐험} · 전투 {stats.전투} · 배달 {stats.배달} · 보호막 {stats.보스}/5{' '}
+      {p.rewards?.event14 ? '결전 완료' : ''}
+      <br />펫 {petsList.filter((_, i) => p.rewards?.['pet' + i]).join(', ') || '없음'}
     </div>
   )
 }

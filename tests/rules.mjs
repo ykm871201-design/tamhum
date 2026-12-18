@@ -113,9 +113,77 @@ try {
     )
   })
   assert.deepEqual(reset, { ...player, online: true })
+  const plan = {
+    version: 2,
+    mode: 'quest',
+    total: 32,
+    order: [0, 10, 1, 11, 2, 12, 3, 13, 4, 14],
+    battles: 3,
+    deliveries: 3,
+    seed: 4000000000,
+  }
+  await update(hostRoom, { plan, levels: [0, 1, 2, 3, 4] })
+  await denied(update(student, { 'plan/seed': 42 }))
+  await denied(update(student, { 'players/other/step': 1 }))
+  await denied(update(participant, { step: 4 }))
+  await denied(update(participant, { buddy: 3 }))
+  await denied(update(participant, { 'rewards/admin': true }))
+  await denied(update(hostRoom, { 'plan/battles': 7 }))
+  for (let step = 1; step <= 32; step++) {
+    const result = await runTransaction(
+      participant,
+      (prev) =>
+        prev?.step === step - 1
+          ? {
+              ...prev,
+              step,
+              event: step === 32 ? -1 : 10,
+              round: step % 5,
+              wins: { ...prev.wins, ['s' + (step - 1)]: true },
+              buddy: 0,
+              outfit: 1,
+              prize: 10,
+              rewards: { pet0: true, gear1: true, event10: true },
+              found: { 1: true },
+            }
+          : undefined,
+      { applyLocally: false },
+    )
+    assert.equal(result.committed, true)
+  }
+  await update(participant, { prize: -1 })
+  await denied(update(participant, { step: 33 }))
+  await update(hostRoom, { status: 'pause' })
+  await denied(update(participant, { step: 33 }))
+  await update(hostRoom, { status: 'run', 'players/student/step': 3 })
   stop()
   await update(hostRoom, { 'blocked/student': true, 'players/student': null })
   await denied(set(participant, player))
+  await update(hostRoom, { locked: false, status: 'wait' })
+  const participants = Array.from({ length: 30 }, (_, i) => session('p' + i))
+  await Promise.all(
+    participants.map((s, i) => set(child(s, 'players/p' + i), { ...player, name: '별' + i })),
+  )
+  await update(hostRoom, { status: 'run', locked: true })
+  await Promise.all(
+    participants.map(async (s, i) => {
+      const own = child(s, 'players/p' + i)
+      const unwatch = onValue(s, () => {})
+      await get(s)
+      const result = await runTransaction(
+        own,
+        (p) =>
+          p?.step === 0 ? { ...p, step: 1, event: 0, round: 1, wins: { s0: true } } : undefined,
+        { applyLocally: false },
+      )
+      assert.equal(result.committed, true)
+      unwatch()
+    }),
+  )
+  const snapshot = await get(child(hostRoom, 'players'))
+  assert.equal(snapshot.size, 30)
+  await denied(update(participants[0], { 'players/p1/step': 2 }))
+  console.log('30 concurrent local students joined and progressed')
   const del = await runTransaction(
     hostRoom,
     (current) => (current?.owner === 'teacher' ? null : undefined),

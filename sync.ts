@@ -1,3 +1,4 @@
+import type { PlayerPatch, Player } from './types'
 import { initializeApp } from 'firebase/app'
 import {
   getAuth,
@@ -169,18 +170,26 @@ export function watch(
     off()
   }
 }
-export async function advance(code: string, id: string, step: number) {
+export async function advance(code: string, id: string, patch: PlayerPatch) {
+  const playerPath = 'players/' + id
+  function next(current: Player | null) {
+    if (!current || current.step + 1 !== patch.step) return
+    const result = { ...current, ...patch }
+    if (patch.found) result.found = { ...current.found, ...patch.found }
+    return result
+  }
   if (!client) {
-    if (local(code)?.players?.[id]?.step !== step - 1) return false
-    await write(code, 'players/' + id, { step })
+    const room = local(code)
+    if (!room || room.status !== 'run') return false
+    const player = next(room.players?.[id] ?? null)
+    if (!player) return false
+    await write(code, playerPath, player, true)
     return true
   }
-  // Keep the success dialog visible until the server accepts the next step.
-  const result = await runTransaction(
-    ref(client.db, 'rooms/' + code + '/players/' + id + '/step'),
-    (current) => (current === step - 1 ? step : undefined),
-    { applyLocally: false },
-  )
+  // Commit the step, collection and unlocks together after checking the last step.
+  const result = await runTransaction(ref(client.db, 'rooms/' + code + '/' + playerPath), next, {
+    applyLocally: false,
+  })
   return result.committed
 }
 export async function removeRoom(code: string, owner: string) {

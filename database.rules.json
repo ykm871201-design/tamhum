@@ -16,7 +16,7 @@
               ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val()>=0 && newData.val()<8"
             },
             "step": {
-              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val()<=30"
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 59 && (data.parent().parent().parent().child('owner').val() == auth.uid || (!data.exists() && newData.val() == 0) || newData.val() == data.val() || (data.exists() && data.parent().parent().parent().child('status').val() == 'run' && newData.val() == data.val() + 1)) && ((!data.parent().parent().parent().child('plan').exists() && newData.val() <= 30) || (data.parent().parent().parent().child('plan').exists() && newData.val() <= data.parent().parent().parent().child('plan').child('total').val()))"
             },
             "online": {
               ".validate": "newData.isBoolean()"
@@ -38,6 +38,33 @@
             },
             "$other": {
               ".validate": false
+            },
+            "event": {
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= -1 && newData.val() <= 14"
+            },
+            "round": {
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 5"
+            },
+            "buddy": {
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= -1 && newData.val() <= 2"
+            },
+            "outfit": {
+              ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= -1 && newData.val() <= 3"
+            },
+            "prize": {
+              ".validate": "newData.val() == -1 || (newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 10 && newData.val() <= 14)"
+            },
+            "wins": {
+              ".validate": "newData.hasChildren()",
+              "$s": {
+                ".validate": "$s.matches(/^s([0-9]|[1-5][0-9])$/) && newData.val() == true"
+              }
+            },
+            "rewards": {
+              ".validate": "newData.hasChildren()",
+              "$r": {
+                ".validate": "$r.matches(/^(event1[0-4]|pet[0-2]|gear[0-3])$/) && newData.val() == true"
+              }
             }
           },
           ".validate": "newData.hasChildren()"
@@ -108,6 +135,36 @@
         },
         "left": {
           ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 9007199254740991"
+        },
+        "plan": {
+          ".validate": "newData.hasChildren(['version','mode','order','battles','deliveries','seed','total'])",
+          "version": {
+            ".validate": "newData.val() == 2"
+          },
+          "mode": {
+            ".validate": "newData.isString() && newData.val().matches(/^(basic|quest|battle|delivery|custom)$/)"
+          },
+          "order": {
+            ".validate": "newData.hasChild('0')",
+            "$i": {
+              ".validate": "$i.matches(/^([0-9]|1[0-4])$/) && newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 14"
+            }
+          },
+          "battles": {
+            ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 6"
+          },
+          "deliveries": {
+            ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 6"
+          },
+          "seed": {
+            ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 0 && newData.val() <= 4294967295"
+          },
+          "$other": {
+            ".validate": false
+          },
+          "total": {
+            ".validate": "newData.isNumber() && newData.val() % 1 == 0 && newData.val() >= 1 && newData.val() <= 59"
+          }
         }
       }
     }

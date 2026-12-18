@@ -1,3 +1,4 @@
+import { brush } from './sprites'
 import React, { useEffect, useRef } from 'react'
 import { createScene, spots, icon, type PartyMember } from './art'
 import { rows } from './data'
@@ -21,6 +22,8 @@ interface SceneProps {
   help: boolean
   tip: () => void
   low: boolean
+  buddy?: number
+  outfit?: number
   initialX?: number
   initialY?: number
 }
@@ -30,8 +33,10 @@ export function Scene(props: SceneProps) {
     latest = useRef(props)
   latest.current = props
   useEffect(() => {
+    const trail: number[][] = []
     const { m, home, initialX, initialY } = latest.current
     const canvas = el.current!
+    const tools = brush(canvas.getContext('2d')!)
     const paint = (painter.current ??= createScene(canvas))
     let x = initialX ?? 200,
       y = initialY ?? 182,
@@ -153,6 +158,17 @@ export function Scene(props: SceneProps) {
         }
       }
       paint(m, p.pet, x, y, p.low ? 0 : time, path.length, p.help, p.party, home)
+      if (!home) {
+        trail.push([x, y])
+        if (trail.length > (p.low ? 6 : 11)) trail.shift()
+        const [u, v] = trail[0]
+        const t = p.low ? 0 : time / 1000
+        if (p.buddy !== undefined && p.buddy >= 0)
+          tools.at(u + (u < 38 ? 19 : -19), v + 3 + Math.sin(t * 4) * 2, 0.34, () =>
+            tools.monster(p.buddy!, t),
+          )
+        if (p.outfit !== undefined) tools.at(x, y, 1.14, () => tools.outfit(p.outfit!))
+      }
       canvas.dataset.painted = '1'
     }
     delete canvas.dataset.painted
