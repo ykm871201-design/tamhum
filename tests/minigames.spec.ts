@@ -189,3 +189,70 @@ test('교사 미니게임 풀 모험(65단계) 생성 및 미니게임 아케이
   await click(page, '확인')
   await expect(student.locator('.mg-memory')).toBeVisible()
 })
+
+test('일시정지·계속하기 후에도 학생 미션 성공 창 유지 및 차단 해제 후 재입장', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/')
+  await click(page, '선생님 입장')
+  await click(page, '방 만들기')
+  const child = context.waitForEvent('page')
+  await page.getByText('참여 화면').click()
+  const student = await child
+  await student.getByLabel('번호 또는 별명').fill('여울')
+  await click(student, '입장하기')
+  await expect(page.locator('table')).toContainText('여울')
+  await click(page, '탐험 시작')
+  await click(page, '도입 건너뛰기')
+  await expect(button(student, '징검다리')).toBeVisible()
+  // Solve mission 0 so "미션 성공!" dialog opens
+  await student.keyboard.press('2')
+  await expect(student.getByRole('dialog')).toContainText('미션 성공!')
+  // Teacher pauses and resumes — popup must survive!
+  await click(page, '일시정지')
+  await expect(student.getByRole('dialog')).toContainText('멈추고')
+  await click(page, '계속하기')
+  await expect(student.getByRole('dialog')).toContainText('미션 성공!')
+  await click(student, '다음 편지')
+  await expect(button(student, '그루터기')).toBeVisible()
+
+  // Kick student, then unblock and verify student can rejoin
+  await click(page, '내보내기')
+  await click(page, '확인')
+  await expect(student.getByRole('dialog')).toContainText('방이 종료되었거나 탐험대에서 나왔어요.')
+  await click(page, '내보낸 대원 1명 · 차단 해제')
+  await click(page, '확인')
+  await student.reload()
+  await student.getByLabel('번호 또는 별명').fill('여울')
+  await click(student, '입장하기')
+  await expect(button(student, '징검다리')).toBeVisible()
+})
+
+test('낚시 미니게임 roundRect 미지원(구형 Safari) 폴백 및 버튼 Enter 접근성', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(() => {
+    ;(CanvasRenderingContext2D.prototype as unknown as Record<string, unknown>).roundRect = undefined
+  })
+  const plan = makePlan(chapters[0], 'minigame', [], false, 3, 3, 777, 3)
+  await page.goto('/')
+  await page.evaluate(
+    (plan) =>
+      localStorage.setItem(
+        'solo',
+        JSON.stringify({ name: '탐험가', pet: 0, step: 6, found: {}, intro: false, plan }),
+      ),
+    plan,
+  )
+  await page.reload()
+  await click(page, '혼자 연습하기')
+  await click(page, '이어하기')
+  await expect(page.locator('.mg-catch')).toBeVisible()
+  // Focus "작은 사전" button and press Enter — must open dictionary instead of catching
+  const dictBtn = page.getByRole('button', { name: '작은 사전' })
+  await dictBtn.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('낱말 찾기')).toBeVisible()
+  expect(errors).toEqual([])
+})

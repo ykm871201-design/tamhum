@@ -22,7 +22,7 @@
 
 ## 실행
 
-Node 22.12 이상에서 npm ci 후 npm run dev 를 실행하세요. npm run build 로 dist 를 생성하며 npm run preview 로 확인합니다. React, TypeScript 엄격 모드, CSS, Vite와 자체 Canvas 2D 렌더러를 사용합니다. 시작 화면(kingdom.webp, 149KB)과 주요 탐험·전투 배경(assets/bg/*.webp, 장당 30~60KB, 지연 로딩)에 16비트 픽셀 아트 삽화를 사용하며, 캐릭터·오브젝트·배달 지도·소리는 코드로 만들었습니다. 글꼴은 배달의민족 주아체(OFL), 아이콘은 Lucide를 사용합니다.
+Node 24.12 이상에서 npm ci 후 npm run dev 를 실행하세요. npm run build 로 dist 를 생성하며 npm run preview 로 확인합니다. React, TypeScript 엄격 모드, CSS, Vite와 자체 Canvas 2D 렌더러를 사용합니다. 시작 화면(kingdom.webp, 149KB)과 주요 탐험·전투 배경(assets/bg/*.webp, 장당 30~60KB, 지연 로딩)에 16비트 픽셀 아트 삽화를 사용하며, 캐릭터·오브젝트·배달 지도·소리는 코드로 만들었습니다. 글꼴은 배달의민족 주아체(OFL), 아이콘은 Lucide를 사용합니다.
 
 * 탐험 화면의 그림이나 번호를 누르거나 키보드 1, 2, 3으로 답을 고릅니다. 2부 문장 봉인에서도 같은 키를 사용합니다. 사전은 `ㅈㄱ`과 `ㅎㅅ`처럼 첫 글자부터 초성 여러 개로 검색할 수 있습니다. 사전과 설정은 Esc로 닫을 수 있습니다.
 * npm run typecheck 로 타입을 검사합니다. npm test 는 Firebase 설정을 비운 별도 dist-test 빌드를 만든 뒤 Playwright로 검사합니다. Windows에서는 Edge를 사용합니다. 다른 OS에서는 먼저 npx playwright install chromium 을 실행하세요.
