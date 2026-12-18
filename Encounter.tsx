@@ -137,6 +137,7 @@ export function Encounter(props: Props) {
     const draw = createWorld(field.current!, id)
     let frame = 0,
       last = 0,
+      painted = false,
       finished: Animation | null = null
     function loop(now: number) {
       frame = requestAnimationFrame(loop)
@@ -144,11 +145,12 @@ export function Encounter(props: Props) {
         s = state.current
       if (cur.frozen || document.hidden) {
         last = now
-        return
+        if (painted) return
       }
-      if (now - last < (cur.low ? 48 : 30)) return
-      time.current += Math.min(85, now - last)
+      if (painted && now - last < (cur.low ? 48 : 30)) return
+      if (!cur.frozen && !document.hidden) time.current += Math.min(85, now - last)
       last = now
+      painted = true
       draw(time.current, {
         p: cur.p,
         low: cur.low,
@@ -195,10 +197,15 @@ export function Encounter(props: Props) {
     })
     lock.current = false
   }
+  const chooseRef = useRef(choose)
+  chooseRef.current = choose
+  const keyMeta = useRef({ blocked, drop, id })
+  keyMeta.current = { blocked, drop, id }
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      const { blocked: isBlocked, drop: isDrop, id: eventId } = keyMeta.current
       if (
-        blocked ||
+        isBlocked ||
         e.repeat ||
         e.altKey ||
         e.ctrlKey ||
@@ -206,12 +213,12 @@ export function Encounter(props: Props) {
         document.querySelector('dialog[open]')
       )
         return
-      if (/^[1-9]$/.test(e.key) && Number(e.key) <= (drop ? destinations(id).length : 3))
-        choose(Number(e.key) - 1)
+      if (/^[1-9]$/.test(e.key) && Number(e.key) <= (isDrop ? destinations(eventId).length : 3))
+        chooseRef.current(Number(e.key) - 1)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  })
+  }, [])
   function find(x: number, y: number) {
     const b = field.current!.getBoundingClientRect()
     if (x < b.left || x > b.right || y < b.top || y > b.bottom) return -1
@@ -292,7 +299,7 @@ export function Encounter(props: Props) {
       </div>
       {delivery && <div className="order">{letter}</div>}
       <div className="world">
-        <canvas ref={field} width="480" height="222" aria-label={stageNames[id] + ' 장면'} />
+        <canvas ref={field} width="960" height="444" aria-label={stageNames[id] + ' 장면'} />
         {drop &&
           destinations(id).map(([x, y], i) => (
             <button
@@ -315,7 +322,7 @@ export function Encounter(props: Props) {
         )}
         {correct && delivery && <strong className="stamp">배달 완료</strong>}
         {correct && !delivery && <span className="flying-word">{word}</span>}
-        {correct && !delivery && (
+        {correct && !drop && (
           <span className="spell-card" style={{ left: action.choice * 32 + 18 + '%' }}>
             {word}
           </span>

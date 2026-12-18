@@ -239,6 +239,7 @@ export function Game({
             move={(x, y) => waiting && save({ x, y })}
             pick={pick}
             help={bad >= 4 || r.hint === step}
+            mistakes={bad}
             tip={lookup}
             low={low}
           />

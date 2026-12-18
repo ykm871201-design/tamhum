@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { areas, pets, allLevels, chapters } from './data'
 import { Avatar } from './scene'
@@ -36,6 +36,8 @@ function App() {
       easy: true,
       levels: chapters[0],
     })
+  const soloRef = useRef(solo)
+  soloRef.current = solo
   const [adventure, setAdventure] = useState(true)
   const [mode, setMode] = useState<Mode>('quest'),
     [special, setSpecial] = useState(events),
@@ -176,8 +178,17 @@ function App() {
         error={err}
         save={async (patch) => {
           try {
-            const next = { ...solo, ...patch }
+            const prev = soloRef.current
+            if (!prev) return false
+            const next = {
+              ...prev,
+              ...patch,
+              ...(patch.found ? { found: { ...prev.found, ...patch.found } } : {}),
+              ...(patch.wins ? { wins: { ...prev.wins, ...patch.wins } } : {}),
+              ...(patch.rewards ? { rewards: { ...prev.rewards, ...patch.rewards } } : {}),
+            }
             localStorage.setItem('solo', JSON.stringify(next))
+            soloRef.current = next
             setSolo(next)
             setError('')
             return true
@@ -316,10 +327,13 @@ function App() {
                     aria-label="게임 구성"
                     value={mode}
                     onChange={(e) => {
-                      setMode(e.target.value as Mode)
-                      setOptions({ ...options, levels: chapters[0] })
-                      setSpecial(events)
-                      setBoss(true)
+                      const nextMode = e.target.value as Mode
+                      setMode(nextMode)
+                      if (!options.levels.length) setOptions({ ...options, levels: chapters[0] })
+                      if (nextMode === 'quest') {
+                        setSpecial(events)
+                        setBoss(true)
+                      }
                     }}
                   >
                     {Object.entries(gameModes).map(([key, label]) => (

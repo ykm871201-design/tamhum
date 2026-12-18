@@ -171,6 +171,8 @@ export function SealPuzzle({ area, solve }: { area: number; solve: () => void })
     if (word === seal.answer) solve()
     else setMiss('다시 골라 봐! ' + word + ' · ' + meaning)
   }
+  const pickRef = useRef(pick)
+  pickRef.current = pick
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (
@@ -180,11 +182,11 @@ export function SealPuzzle({ area, solve }: { area: number; solve: () => void })
         !event.altKey &&
         /^[123]$/.test(event.key)
       )
-        pick(Number(event.key) - 1)
+        pickRef.current(Number(event.key) - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [])
   const [before, after] = seal.sentence.split('□')
   return (
     <Dialog kind="seal" label="낱말 봉인">

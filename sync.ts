@@ -176,6 +176,8 @@ export async function advance(code: string, id: string, patch: PlayerPatch) {
     if (!current || current.step + 1 !== patch.step) return
     const result = { ...current, ...patch }
     if (patch.found) result.found = { ...current.found, ...patch.found }
+    if (patch.wins) result.wins = { ...current.wins, ...patch.wins }
+    if (patch.rewards) result.rewards = { ...current.rewards, ...patch.rewards }
     return result
   }
   if (!client) {

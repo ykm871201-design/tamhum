@@ -462,13 +462,16 @@ footer button {
 }
 .stage {
   position: relative;
-  background: #87d7fc;
+  container-type: size;
+  background: #221d33;
+  overflow: hidden;
 }
 .field {
   position: absolute;
   inset: 0;
-  height: 100%;
-  width: 100%;
+  margin: auto;
+  width: min(100cqw, calc(100cqh * 400 / 220));
+  height: min(100cqh, calc(100cqw * 220 / 400));
   touch-action: manipulation;
   cursor: pointer;
 }
@@ -809,6 +812,7 @@ td {
     grid-template-rows: auto 1fr auto;
   }
   .stage {
+    container-type: normal;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -868,7 +872,10 @@ td {
 
   .field {
     position: relative;
-    height: min(71vw, 50dvh);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 400 / 220;
+    max-height: 50dvh;
     flex-shrink: 0;
     order: 2;
   }
@@ -1170,7 +1177,9 @@ td {
 .world {
   position: relative;
   isolation: isolate;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 480 / 222;
   min-height: 0;
   flex: 1;
   touch-action: none;
@@ -1565,7 +1574,10 @@ td {
 }
 @media (orientation: portrait) {
   .world {
-    height: min(56vw, 45dvh);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 480 / 222;
+    max-height: 45dvh;
   }
   .commands {
     padding-top: 1em;

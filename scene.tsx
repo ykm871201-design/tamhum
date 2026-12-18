@@ -26,6 +26,7 @@ interface SceneProps {
   outfit?: number
   initialX?: number
   initialY?: number
+  mistakes?: number
 }
 export function Scene(props: SceneProps) {
   const painter = useRef<ReturnType<typeof createScene> | null>(null)
@@ -40,6 +41,10 @@ export function Scene(props: SceneProps) {
     const paint = (painter.current ??= createScene(canvas))
     let x = initialX ?? 200,
       y = initialY ?? 182,
+      facing = 1,
+      hoverSpot = -1,
+      lastMistakes = latest.current.mistakes ?? 0,
+      missUntil = 0,
       path: [number, number][] = [],
       last = 0,
       frame: number,
@@ -107,14 +112,31 @@ export function Scene(props: SceneProps) {
         } else latest.current.pick(i)
       })
     }
-    function click(e: PointerEvent) {
+    function hitSpot(clientX: number, clientY: number) {
       let b = canvas.getBoundingClientRect(),
-        u = ((e.clientX - b.x) * 400) / b.width,
-        v = ((e.clientY - b.y) * 220) / b.height
-      let i = spots(m).findIndex(([a, b]) => Math.abs(u - a) < 40 && v > b - 59 && v < b + 19)
+        u = ((clientX - b.x) * 400) / b.width,
+        v = ((clientY - b.y) * 220) / b.height
+      return {
+        u,
+        v,
+        i: spots(m).findIndex(([a, y0]) => Math.abs(u - a) < 40 && v > y0 - 59 && v < y0 + 19),
+      }
+    }
+    function click(e: PointerEvent) {
+      const { u, v, i } = hitSpot(e.clientX, e.clientY)
       if (!home && i >= 0) choose(i)
       else if (!home && u < 65 && (m === 0 ? v < 95 : v > 145)) latest.current.tip()
       else go(u, v, () => latest.current.move?.(x, y))
+    }
+    function pointerMove(e: PointerEvent) {
+      if (home || e.pointerType === 'touch') {
+        hoverSpot = -1
+        return
+      }
+      hoverSpot = hitSpot(e.clientX, e.clientY).i
+    }
+    function pointerLeave() {
+      hoverSpot = -1
     }
     function key(e: KeyboardEvent) {
       if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -150,34 +172,68 @@ export function Scene(props: SceneProps) {
         if (canvas.dataset.painted) return
       }
       if (path.length) {
-        ;[x, y] = path.shift()!
+        const [nx, ny] = path.shift()!
+        if (nx !== x) facing = nx < x ? -1 : 1
+        x = nx
+        y = ny
         if (!path.length && done) {
           const cb = done
           done = null
           cb()
         }
       }
-      paint(m, p.pet, x, y, p.low ? 0 : time, path.length, p.help, p.party, home)
+      const curMistakes = p.mistakes ?? 0
+      if (curMistakes > lastMistakes) missUntil = time + 520
+      lastMistakes = curMistakes
+      const missFlash = !p.low && missUntil > time ? (missUntil - time) / 520 : 0
+      paint(
+        m,
+        p.pet,
+        x,
+        y,
+        p.low ? 0 : time,
+        path.length,
+        p.help,
+        p.party,
+        home,
+        facing,
+        hoverSpot,
+        missFlash,
+      )
       if (!home) {
         trail.push([x, y])
         if (trail.length > (p.low ? 6 : 11)) trail.shift()
         const [u, v] = trail[0]
         const t = p.low ? 0 : time / 1000
+        const ctx = canvas.getContext('2d')!
+        ctx.save()
+        ctx.scale(2, 2)
         if (p.buddy !== undefined && p.buddy >= 0)
           tools.at(u + (u < 38 ? 19 : -19), v + 3 + Math.sin(t * 4) * 2, 0.34, () =>
             tools.monster(p.buddy!, t),
           )
-        if (p.outfit !== undefined) tools.at(x, y, 1.14, () => tools.outfit(p.outfit!))
+        if (p.outfit !== undefined) {
+          ctx.save()
+          ctx.translate(Math.round(x), Math.round(y))
+          ctx.scale(1.14 * facing, 1.14)
+          tools.outfit(p.outfit!)
+          ctx.restore()
+        }
+        ctx.restore()
       }
       canvas.dataset.painted = '1'
     }
     delete canvas.dataset.painted
     canvas.onpointerdown = click
+    canvas.onpointermove = pointerMove
+    canvas.onpointerleave = pointerLeave
     window.addEventListener('keydown', key)
     loop(0)
     return () => {
       window.removeEventListener('keydown', key)
       canvas.onpointerdown = null
+      canvas.onpointermove = null
+      canvas.onpointerleave = null
       window.clearTimeout(moveTimer)
       cancelAnimationFrame(frame)
     }
@@ -187,8 +243,8 @@ export function Scene(props: SceneProps) {
       className="field"
       data-area={Math.floor(props.m / 3)}
       aria-label="왼쪽부터 숫자 1, 2, 3으로 그림 선택"
-      width="400"
-      height="220"
+      width="800"
+      height="440"
       ref={el}
     />
   )

@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Dialog } from './ui'
 import { brush } from './sprites'
 import { createRenderer } from './art'
 import { petsList, outfits, stageNames, rewards } from './journey'
 import type { Player, Save } from './types'
 import { missions } from './data'
-export function Badge({ name, index = 0 }: { name: string; index?: number }) {
+export const Badge = React.memo(function Badge({
+  name,
+  index = 0,
+}: {
+  name: string
+  index?: number
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const ctx = ref.current!.getContext('2d')!
@@ -35,7 +41,7 @@ export function Badge({ name, index = 0 }: { name: string; index?: number }) {
     }
   }, [name, index])
   return <canvas ref={ref} width="72" height="72" aria-hidden="true" />
-}
+})
 export function Collection({ p, save, close }: { p: Player; save: Save; close: () => void }) {
   const [error, fail] = useState(false)
   const [busy, pending] = useState(false)
@@ -123,7 +129,7 @@ export function Prize({ p, save, low }: { p: Player; save: Save; low: boolean })
       last = 0
     function draw(now: number) {
       if (!low) frame = requestAnimationFrame(draw)
-      if (now - last < 32 && !low) return
+      if ((now - last < 32 || document.hidden) && !low) return
       last = now
       const t = low ? 3 : (now - start) / 1000,
         q = Math.min(1, t / 1.1)

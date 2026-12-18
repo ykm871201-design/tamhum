@@ -22,7 +22,7 @@
 
 ## 실행
 
-Node 22.12 이상에서 npm ci 후 npm run dev 를 실행하세요. npm run build 로 dist 를 생성하며 npm run preview 로 확인합니다. React, TypeScript 엄격 모드, CSS, Vite와 자체 Canvas 2D 렌더러를 사용합니다. 시작 화면에는 새로 생성한 픽셀 아트 삽화(kingdom.webp, 149KB)를 사용합니다. 게임 장면과 소리는 코드로 만들었습니다. 글꼴은 배달의민족 주아체(OFL), 아이콘은 Lucide를 사용합니다.
+Node 22.12 이상에서 npm ci 후 npm run dev 를 실행하세요. npm run build 로 dist 를 생성하며 npm run preview 로 확인합니다. React, TypeScript 엄격 모드, CSS, Vite와 자체 Canvas 2D 렌더러를 사용합니다. 시작 화면(kingdom.webp, 149KB)과 주요 탐험·전투 배경(assets/bg/*.webp, 장당 30~60KB, 지연 로딩)에 16비트 픽셀 아트 삽화를 사용하며, 캐릭터·오브젝트·배달 지도·소리는 코드로 만들었습니다. 글꼴은 배달의민족 주아체(OFL), 아이콘은 Lucide를 사용합니다.
 
 * 탐험 화면의 그림이나 번호를 누르거나 키보드 1, 2, 3으로 답을 고릅니다. 2부 문장 봉인에서도 같은 키를 사용합니다. 사전은 `ㅈㄱ`과 `ㅎㅅ`처럼 첫 글자부터 초성 여러 개로 검색할 수 있습니다. 사전과 설정은 Esc로 닫을 수 있습니다.
 * npm run typecheck 로 타입을 검사합니다. npm test 는 Firebase 설정을 비운 별도 dist-test 빌드를 만든 뒤 Playwright로 검사합니다. Windows에서는 Edge를 사용합니다. 다른 OS에서는 먼저 npx playwright install chromium 을 실행하세요.
@@ -69,7 +69,7 @@ Node 22.12 이상에서 npm ci 후 npm run dev 를 실행하세요. npm run buil
 |---|---|
 |main.tsx, shared.tsx|입장과 개인 저장, 시계와 공통 화면 요소|
 |Game.tsx, Board.tsx|학생 미션과 교사 수업 제어|
-|scene.tsx, art.ts, ui.tsx, audio.ts|이동, 그림, 사전, 지도, 대화상자, 음향|
+|scene.tsx, art.ts, backgrounds.ts, ui.tsx, audio.ts|이동, 배경·캐릭터 그림, 사전, 지도, 대화상자, 음향|
 |types.ts, logic.ts, sync.ts|자료형, 시간과 검증 로직, Firebase 및 시연 모드 저장|
 
 `npm test`와 별도로, 빈 Realtime Database 에뮬레이터를 127.0.0.1의 9197번 포트에서 실행한 후 `node tests/rules.mjs`를 실행하면 규칙 및 트랜잭션을 확인할 수 있습니다. 이 검사는 로컬 `demo-tamhum`에 규칙을 적용하고 가상 교사와 학생이 방을 생성하고 삭제합니다. 거부되어야 하는 쓰기 작업에서도 경고가 출력되므로 마지막 성공 문구와 종료 코드를 확인하세요.

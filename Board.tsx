@@ -339,16 +339,18 @@ export function Board({ r, code }: { r: Room; code: string }) {
                 </option>
               ))}
           </select>
-          <select value={r.hint ?? -1} onChange={(e) => set({ hint: +e.target.value })}>
-            <option value="-1">힌트 끄기</option>
-            {r.levels.flatMap((a) =>
-              [0, 1, 2].map((i) => (
-                <option key={3 * a + i} value={3 * r.levels.indexOf(a) + i}>
-                  {missions[3 * a + i][0]} 힌트
-                </option>
-              )),
-            )}
-          </select>
+          {r.plan?.mode !== 'battle' && r.plan?.mode !== 'delivery' && (
+            <select value={r.hint ?? -1} onChange={(e) => set({ hint: +e.target.value })}>
+              <option value="-1">힌트 끄기</option>
+              {r.levels.flatMap((a) =>
+                [0, 1, 2].map((i) => (
+                  <option key={3 * a + i} value={3 * r.levels.indexOf(a) + i}>
+                    {missions[3 * a + i][0]} 힌트
+                  </option>
+                )),
+              )}
+            </select>
+          )}
           <button onClick={() => set({ message: '', hint: -1 })}>안내 지우기</button>
         </section>
         <section>
@@ -458,6 +460,7 @@ export function Board({ r, code }: { r: Room; code: string }) {
             >
               {action.name !== undefined && (
                 <input
+                  autoFocus
                   aria-label="새 별명"
                   maxLength={12}
                   value={action.name}

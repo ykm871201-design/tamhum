@@ -1,4 +1,5 @@
 import { missions, npc } from './data'
+import { getBgImage, preloadBg, sceneBgKey } from './backgrounds'
 export function spots(m: number) {
   return m >= 3 && m < 6
     ? [
@@ -40,14 +41,33 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
     for (let i = 0; i <= n; i++)
       r(x + ((X - x) * i) / n - w / 2, y + ((Y - y) * i) / n - w / 2, w, w, f)
   }
-  function pet(i: number, j = 0) {
+  function pet(i: number, j = 0, blink = false) {
     let a = [cream, '#f07838', '#ad6945', '#9896b6', '#db8744', '#ffcf87', cream, '#995e46'][i],
       b = i == 6 ? ink : a
+    // Distinct animal tails for richer silhouette
+    if (i === 0) oval(-9, -6, 4, 4, cream)
+    if (i === 1) {
+      oval(-11, -7, 6, 4, '#f07838')
+      oval(-14, -8, 3, 2, cream)
+    }
+    if (i === 3) {
+      box(-12, -13, 3, 7, '#9896b6')
+      box(-10, -7, 4, 3, '#9896b6')
+    }
+    if (i === 4) {
+      oval(-12, -11, 5, 7, '#db8744')
+      oval(-11, -12, 3, 4, '#f6b868')
+    }
+    if (i === 5) box(-11, -9, 4, 4, '#ffcf87')
+    if (i === 7) box(-13, -6, 7, 3, '#7b4936')
     for (let u of [-9, 5]) {
       box(u, -25, 5, i ? 6 : 12, b)
       r(u + 1, -24, 3, 4, '#fa927f')
     }
-    box(-7, -11, 14, 9, ['#447bb6', '#995ec6', '#c55540', '#2f9892'][i % 4])
+    const coat = ['#447bb6', '#995ec6', '#c55540', '#2f9892'][i % 4]
+    const coatHi = ['#73a8df', '#c48bef', '#ea7e68', '#5cc8c1'][i % 4]
+    box(-7, -11, 14, 9, coat)
+    r(-6, -10, 12, 2, coatHi)
     for (let u of [-6, 2]) box(u, -3 + (j ? (u > 0 ? 1 : -1) : 0), 4, 3, wood)
     if (i === 0) {
       for (let x of [-9, 4]) {
@@ -57,11 +77,16 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
     }
     box(-9, -21, 18, 11, a)
     r(-7, -22, 14, 13, a)
+    r(-6, -21, 12, 2, '#ffffff45')
     r(-7, -14, 14, 5, cream)
     for (let u of [-5, 3]) {
       if (i === 6) r(u - 2, -19, 6, 6, ink)
-      r(u, -18, 3, 4, ink)
-      r(u, -18, 1, 1, 'white')
+      if (blink) {
+        r(u, -16, 3, 1, ink)
+      } else {
+        r(u, -18, 3, 4, ink)
+        r(u, -18, 1, 1, 'white')
+      }
       r(u - 1, -13, 3, 1, '#fb9076')
     }
     r(-1, -14, 2, 2, ink)
@@ -540,11 +565,16 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
       for (let y of [82, 88]) box(0, y, 400, 3, sand)
       for (let x = 0; x < 400; x += 18) box(x, 78, 4, 18, cream)
     } else if (a === 7) {
+      // Enhanced Snow Hill: frosted snowdrifts and snow-capped pines
       for (let j = 0; j < 22; j++) {
         let x = j * 20
-        pine(x, 94, 26 + Math.floor(rand() * 16))
-        oval(x, 93, 20, 6, '#fff')
+        const h = 26 + Math.floor(rand() * 16)
+        pine(x, 94, h)
+        r(x - 2, 94 - h, 4, 3, '#eef9ff')
+        oval(x, 93, 22, 6, '#ffffff')
       }
+      for (let j = 0; j < 6; j++) oval(j * 82 + 20, 108 + (j % 2) * 18, 56, 12, '#e4f4ff')
+      for (let j = 0; j < 4; j++) oval(j * 115 + 45, 180 + (j % 2) * 14, 70, 14, '#eef8ff')
     } else if (a === 8) {
       for (let j = 0; j < 150; j++) {
         let x = rand() * 400,
@@ -565,7 +595,9 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
         box(x - 30, 55, 60, 5, gold)
       }
     } else {
+      // Grand arched cathedral window in center of Royal Library
       for (let x = 0; x < 400; x += 50) {
+        if (x === 150 || x === 200) continue
         box(x, 0, 48, 94, '#50283a')
         for (let y = 23; y < 94; y += 23) {
           for (let k = 3; k < 46; k += 6) {
@@ -580,8 +612,17 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
         }
         r(x, 0, 3, 95, sand)
       }
+      box(152, 6, 96, 88, '#3b2444')
+      oval(200, 38, 42, 32, '#ffd87c55')
+      box(160, 12, 80, 78, '#7357a8')
+      r(164, 16, 72, 70, '#ffdf8e44')
+      for (let gx = 180; gx <= 220; gx += 20) r(gx, 12, 3, 78, '#3b2444')
+      for (let gy = 36; gy <= 66; gy += 24) r(160, gy, 80, 3, '#3b2444')
+      // Warm sunbeams streaming onto the royal floor
+      for (let j = 0; j < 90; j++) r(160 - j * 0.4, 92 + j, 80 + j * 0.8, 1, '#fff2b018')
       for (let x of [50, 350]) {
         box(x - 2, 0, 4, 40, wood)
+        oval(x, 44, 24, 24, '#ffbe4e30')
         oval(x, 44, 14, 14, '#ffbe4e5c')
         box(x - 7, 33, 14, 19, gold)
         box(x - 4, 36, 8, 13, cream)
@@ -748,6 +789,26 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
     }
   }
 
+  function propsOverlay(m: number, home: boolean, hasImage: boolean) {
+    if (hasImage && m === 9) {
+      for (let [u, v] of spots(m)) {
+        line(200, 174, u, v, 14, '#8d6f4988')
+        line(200, 174, u, v, 10, '#f3d189cc')
+      }
+    }
+    if (!home) {
+      spots(m).forEach(([u, v], i) => {
+        oval(u, v + 3, 25, 5, '#1d182d52')
+        at(u, v, () => item(missions[m][4].split(' ')[i]), 1.14)
+      })
+    } else {
+      oval(71, 128, 30, 6, '#1d182d44')
+      oval(325, 127, 26, 5, '#1d182d44')
+      at(71, 126, () => item('house'), 1.6)
+      at(325, 125, () => item('house'), 1.35)
+    }
+  }
+
   // Redraw only moving sprites and glints between mission changes.
   function draw(
     background: HTMLCanvasElement,
@@ -760,47 +821,77 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
     help: boolean,
     party: PartyMember[],
     home: boolean,
+    facing = 1,
+    hoverSpot = -1,
+    missFlash = 0,
   ) {
     ctx.drawImage(background, 0, 0)
+    ctx.save()
+    ctx.scale(2, 2)
     t = time / 600
     let a = Math.floor(m / 3)
     if (a === 7 || a === 5)
       for (let j = 0; j < 34; j++) {
-        const u = (j * 113 + Math.sin(t + j) * 6) % 400,
+        const u = (j * 113 + Math.sin(t + j) * 6 + 400) % 400,
           v = (j * 71 + t * 10) % 218
-        r(u, v, a === 5 ? 3 : 2, 2, a === 5 ? '#ffab45' : 'white')
+        r(u, v, a === 5 ? 3 : 2, 2, a === 5 ? '#ff9d42' : '#ffffffd8')
+      }
+    if (a === 3)
+      for (let j = 0; j < 6; j++) {
+        const u = ((j * 89 + t * 9) % 480) - 40
+        oval(u, 118 + (j % 3) * 34 + Math.sin(t + j) * 3, 38, 6, '#e7f2ff2a')
       }
     if (m === 0 || a === 2)
       for (let i = 0; i < 30; i++) {
         let u = (i * 47 + t * 5) % 400,
-          v = 99 + ((i * 13) % 35)
-        r(u, v, 3 + 2 * Math.sin(t * 4 + i), 1, '#e1ffffcc')
+          v = (m === 0 ? 114 : 96) + ((i * 13) % 28)
+        r(u, v, 3 + 2 * Math.sin(t * 4 + i), 1, '#e8ffffcc')
       }
+    if (!home && hoverSpot >= 0) {
+      const target = spots(m)[hoverSpot]
+      if (target) {
+        const [u, v] = target
+        oval(u, v + 3, 28 + Math.sin(t * 7) * 2, 7, '#ffe6687a')
+        oval(u, v + 3, 21, 5, '#fff9c4a8')
+      }
+    }
     if (!home) {
       let ny = m === 0 ? 83 : 193
-      at(44, ny, () => pet(npc[a]))
-      box(42, ny - 48, 4, 8, gold)
-      box(42, ny - 37, 4, 3, gold)
+      oval(44, ny + 1, 11, 3, '#1d182d52')
+      at(44, ny + Math.sin(t * 2.4) * 0.8, () => pet(npc[a], 0, Math.sin(t * 0.85) > 0.97))
+      box(42, ny - 48 + Math.sin(t * 4) * 1.5, 4, 8, gold)
+      box(42, ny - 37 + Math.sin(t * 4) * 1.5, 4, 3, gold)
     }
-    for (let q of party) at(q.x, q.y, () => pet(q.pet))
-    oval(x, y, 12, 3, '#20243a55')
-    at(
-      x,
-      y + Math.sin(t * 4) * (walking ? 2 : 1),
-      () => pet(p, walking && Math.sin(t * 10) > 0 ? 1 : 0),
-      1.14,
-    )
+    for (let q of party) {
+      oval(q.x, q.y + 1, 10, 3, '#1d182d4a')
+      at(q.x, q.y, () => pet(q.pet, 0, Math.sin(t * 0.7 + q.pet) > 0.97))
+    }
+    const shakeX = missFlash > 0 ? Math.sin(missFlash * 28) * 3 : 0
+    oval(x + shakeX, y + 1, 13, 3.5, '#1d182d5e')
+    ctx.save()
+    ctx.translate(Math.round(x + shakeX), Math.round(y + Math.sin(t * 4) * (walking ? 2.2 : 1)))
+    ctx.scale(1.14 * facing, 1.14)
+    pet(p, walking && Math.sin(t * 10) > 0 ? 1 : 0, !walking && Math.sin(t * 0.9 + p) > 0.975)
+    ctx.restore()
+    if (missFlash > 0) {
+      const qy = y - 40 - (1 - missFlash) * 8
+      oval(x, qy, 8, 8, '#fff7dbdd')
+      r(x - 1, qy - 4, 3, 2, '#c83b36')
+      r(x + 1, qy - 2, 2, 2, '#c83b36')
+      r(x - 1, qy, 2, 2, '#c83b36')
+      r(x - 1, qy + 3, 2, 2, '#c83b36')
+    }
     for (let j = 0; j < 23; j++) {
       let u = (j * 121 + t * 6) % 400,
         v = ((j * 53) % 220) + Math.sin(t + j) * 4
       if (Math.cos(t * 3 + j) > 0.1) {
-        r(u, v, 3, 1, cream)
-        r(u + 1, v - 1, 1, 3, cream)
+        r(u, v, 3, 1, a === 4 ? '#9bf5ff' : cream)
+        r(u + 1, v - 1, 1, 3, a === 4 ? '#9bf5ff' : cream)
       }
     }
     if (!home)
       spots(m).forEach(([u, v], i) => {
-        const highlight = help && +missions[m][5] === i
+        const highlight = (help && +missions[m][5] === i) || hoverSpot === i
         // Keep the target number clear of the approaching explorer.
         at(u + 30, v - 5 + (highlight ? 2 * Math.sin(t * 5) : 0), () => {
           if (highlight) oval(0, 0, 12, 12, '#ffec62ac')
@@ -817,8 +908,9 @@ export function createRenderer(ctx: CanvasRenderingContext2D) {
           )
         })
       })
+    ctx.restore()
   }
-  return { icon, draw, landscape, pet, item, at, pine }
+  return { icon, draw, landscape, propsOverlay, pet, item, at, pine }
 }
 function renderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')
@@ -830,9 +922,10 @@ export function icon(el: HTMLCanvasElement, i: number, s = '') {
 }
 export function createScene(el: HTMLCanvasElement) {
   const background = document.createElement('canvas')
-  background.width = 400
-  background.height = 220
-  const terrain = renderer(background),
+  background.width = 800
+  background.height = 440
+  const bgCtx = background.getContext('2d')!
+  const terrain = createRenderer(bgCtx),
     foreground = renderer(el)
   let sceneKey = ''
   return (
@@ -845,12 +938,48 @@ export function createScene(el: HTMLCanvasElement) {
     help: boolean,
     party: PartyMember[],
     home: boolean,
+    facing = 1,
+    hoverSpot = -1,
+    missFlash = 0,
   ) => {
-    const key = m + '-' + home
+    const bgKey = sceneBgKey(m, home)
+    const bgImg = bgKey ? getBgImage(bgKey, () => (sceneKey = '')) : null
+    if (home) preloadBg(sceneBgKey(m, false))
+    else {
+      preloadBg(sceneBgKey(m + 1, false))
+      preloadBg(sceneBgKey((Math.floor(m / 3) + 1) * 3, false))
+    }
+    const key = m + '-' + home + '-' + (bgImg ? 'img' : 'proc')
     if (key !== sceneKey) {
-      terrain.landscape(m, home)
+      bgCtx.clearRect(0, 0, 800, 440)
+      if (bgImg) {
+        bgCtx.drawImage(bgImg, 0, 0, 800, 440)
+        bgCtx.save()
+        bgCtx.scale(2, 2)
+        terrain.propsOverlay(m, home, true)
+        bgCtx.restore()
+      } else {
+        bgCtx.save()
+        bgCtx.scale(2, 2)
+        terrain.landscape(m, home)
+        bgCtx.restore()
+      }
       sceneKey = key
     }
-    foreground.draw(background, m, p, x, y, time, walking, help, party, home)
+    foreground.draw(
+      background,
+      m,
+      p,
+      x,
+      y,
+      time,
+      walking,
+      help,
+      party,
+      home,
+      facing,
+      hoverSpot,
+      missFlash,
+    )
   }
 }

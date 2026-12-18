@@ -1,5 +1,6 @@
 import { createRenderer } from './art'
 import { brush } from './sprites'
+import { encounterBgKey, getBgImage } from './backgrounds'
 import type { Player } from './types'
 import { isParcel } from './journey'
 export const width = 480,
@@ -280,30 +281,71 @@ export function createWorld(canvas: HTMLCanvasElement, id: number) {
     art = createRenderer(c)
   const { pixel, star, at, ball, dot, text, parcel, monster, wand, outfit, bag } = brush(c)
   const terrain = document.createElement('canvas')
-  terrain.width = 480
-  terrain.height = 222
-  ground(terrain.getContext('2d')!, id)
+  terrain.width = 960
+  terrain.height = 444
+  const tctx = terrain.getContext('2d')!
+  const bgKey = encounterBgKey(id)
+  let terrainMode: 'none' | 'proc' | 'img' = 'none'
+  function bakeTerrain(img: HTMLImageElement | null) {
+    tctx.clearRect(0, 0, 960, 444)
+    if (img) {
+      tctx.drawImage(img, 0, 0, 960, 444)
+      tctx.save()
+      tctx.scale(2, 2)
+      const tb = brush(tctx)
+      const night = id === 14,
+        water = id === 12
+      // Subtle dueling ground pads so hero and enemy read crisply against illustrated art
+      for (const [x, y] of [
+        [114, 185],
+        [350, 169],
+      ]) {
+        tb.dot(x, y, 82, 18, night ? '#26184488' : water ? '#15547a77' : '#35602c66')
+        tb.dot(x, y - 3, 76, 14, night ? '#8257cc55' : water ? '#9eeffe55' : '#e6f78c55')
+      }
+      tctx.restore()
+      terrainMode = 'img'
+    } else {
+      tctx.save()
+      tctx.scale(2, 2)
+      ground(tctx, id)
+      tctx.restore()
+      terrainMode = 'proc'
+    }
+  }
   const delivery = isParcel(id),
     enemy = (id - 10) / 2
   return (now: number, s: WorldState) => {
+    const bgImg = bgKey ? getBgImage(bgKey, () => (terrainMode = 'none')) : null
+    const desired = bgImg ? 'img' : 'proc'
+    if (terrainMode !== desired) bakeTerrain(bgImg)
     const t = s.low ? 0 : now / 1000,
       a = s.anim,
       u = a ? clamp((now - a.start) / a.duration) : 0
     const success = a?.right,
       hit = success ? Math.max(0, 1 - Math.abs(0.66 - u) * 9) : 0
     const intro = s.intro
+    const shakeX = !s.low && hit > 0.15 ? Math.round(sin(now * 0.12) * hit * 5) : 0
+    const shakeY = !s.low && hit > 0.15 ? Math.round(cos(now * 0.15) * hit * 3) : 0
+    c.save()
+    c.clearRect(0, 0, 960, 444)
+    c.translate(shakeX, shakeY)
     c.drawImage(terrain, 0, 0)
-    if (id === 11 || id === 10 || id === 12)
+    c.scale(2, 2)
+    if (id === 11 || (terrainMode !== 'img' && (id === 10 || id === 12)))
       for (let j = 0; j < 4; j++) {
         const x = ((j * 138 + t * 8) % (id === 11 ? 166 : 550)) - 42
         for (let i = -1; i <= 1; i++)
-          dot(x + i * 14, 22 + sin(j) * 9, 15, 10 - i * i * 5, '#ffffffbc')
+          dot(x + i * 14, 22 + sin(j) * 9, 15, 10 - i * i * 5, '#ffffff78')
       }
-    function hero(x: number, y: number, scale: number, moving = false) {
-      at(x, y, scale, () => {
-        art.pet(s.p.pet, moving ? Math.round(sin(t * 22)) : 0)
-        if (s.p.outfit !== undefined) outfit(s.p.outfit)
-      })
+    function hero(x: number, y: number, scale: number, moving = false, flip = 1) {
+      dot(x, y + 1, 13 * (scale / 1.4), 3.5 * (scale / 1.4), '#1c173055')
+      c.save()
+      c.translate(Math.round(x), Math.round(y))
+      c.scale(scale * flip, scale)
+      art.pet(s.p.pet, moving ? Math.round(sin(t * 22)) : 0, !moving && sin(t * 1.1) > 0.97)
+      if (s.p.outfit !== undefined) outfit(s.p.outfit)
+      c.restore()
     }
     if (delivery) {
       if (id === 11)
@@ -318,8 +360,11 @@ export function createWorld(canvas: HTMLCanvasElement, id: number) {
           star(x + 18, y - 21 + sin(t * 5) * 2, 3)
         }
       })
-      let [x, y] = a ? position(walk(id, a.choice), clamp(u * 1.65)) : base
-      hero(x + Math.min(intro, 1) * -48, y, 1.1, !!a || !!intro)
+      const pts = a ? walk(id, a.choice) : [base]
+      let [x, y] = a ? position(pts, clamp(u * 1.65)) : base
+      const prevPt = a ? position(pts, clamp(u * 1.65 - 0.04)) : base
+      const flip = a && x < prevPt[0] - 0.2 ? -1 : 1
+      hero(x + Math.min(intro, 1) * -48, y, 1.1, !!a || !!intro, flip)
       at(x - 10, y - 10, 0.72, () => bag(s.selected))
       if (a) {
         const sign = x < 360 ? 1 : -1
@@ -441,6 +486,8 @@ export function createWorld(canvas: HTMLCanvasElement, id: number) {
           }
         }
         if (u >= 0.56) {
+          if (hit > 0.35 && !s.low)
+            dot(349, 112, Math.round(26 + (1 - hit) * 32), Math.round(20 + (1 - hit) * 22), '#fff8c455')
           for (let j = 0; j < (s.low ? 5 : 25); j++) {
             const r = (u - 0.56) * 220
             star(
@@ -470,5 +517,6 @@ export function createWorld(canvas: HTMLCanvasElement, id: number) {
         text('!', 110 - 40 * intro, 87, 33, '#ffe13e')
       }
     }
+    c.restore()
   }
 }
